@@ -1,104 +1,124 @@
-# CareerForge AI 🚀
+# InterviewPilot (CareerForge AI)
 
-![CI](https://github.com/kyukoten/interview-pilot/actions/workflows/ci.yml/badge.svg)
+[![CI](https://github.com/kyukoten/interview-pilot/actions/workflows/ci.yml/badge.svg)](https://github.com/kyukoten/interview-pilot/actions/workflows/ci.yml)
+![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933)
+![React](https://img.shields.io/badge/React-19-61DAFB)
+![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248)
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-An intelligent, full-stack AI platform designed to accelerate tech interview preparation and maximize resume ATS pass rates. Built with **React 19**, **Node.js**, **Express**, **MongoDB**, and **Google Gemini 2.5 Flash**.
-
----
-
-## 🌟 Standout Features
-
-![CI](https://github.com/kyukoten/interview-pilot/actions/workflows/ci.yml/badge.svg)
-
-### 🎯 1. Interactive Mock Interview Simulator & AI STAR Grader
-- **Practice Mode**: Test your verbal and written responses directly on tailored technical and behavioral questions.
-- **Built-in Stopwatch Timer**: Paces responses to match real-world interview timing (~2 minutes).
-- **STAR Framework Evaluation**: Gemini analyzes answers for **Situation**, **Task**, **Action**, and **Result** compliance.
-- **Scoring & Constructive Feedback**: Instant objective score (0–100), key strengths, actionable improvements, and an exemplary revised answer.
-
-### 📊 2. Deep ATS Resume Analytics & Keyword Matrix
-- **Multi-Factor Scoring**:
-  - **Keyword Alignment %**: Density and relevancy of job-specific keywords.
-  - **Technical Skills %**: Required stack, tools, and framework match.
-  - **Soft Skills & Impact %**: Teamwork, communication, and ownership signals.
-  - **Experience & Scope %**: Seniority and depth alignment.
-- **Keyword Matrix**:
-  - 🟢 **Matched Keywords**: Critical terms already present in the candidate's profile.
-  - ⚠️ **Critical Missing Keywords**: High-priority terms to add to pass automated ATS filters.
-- **Actionable ATS Recommendations**: Specific checklist to optimize resume bullet points and formatting.
-
-### 📄 3. In-Memory Resume Parsing & ATS Resume Builder
-- **Zero-Disk Streaming**: `multer` streams PDF buffers directly into `pdf-parse`, extracting text securely in memory.
-- **Tailored Resume Generator**: Generates an ATS-friendly, job-tailored resume converted to downloadable PDF via Puppeteer.
-
-### 🔐 4. Production-Grade Authentication & Security
-- Password hashing with **`bcryptjs`** (salt rounds = 10).
-- Session tokens signed with **`JWT_SECRET`** and delivered through secure HTTP-only cookies.
-- **Token Blacklisting**: Revokes active JWT sessions in MongoDB upon logout to prevent replay attacks.
-- Client-side protected route wrappers with auto-session restoration.
+Full-stack AI interview preparation and ATS resume analytics platform built with **React 19**, **Vite**, **SCSS**, **Node.js**, **Express 5**, **MongoDB/Mongoose**, and **Google Gemini (`@google/genai`)** with structured Zod JSON schemas and multi-model fallbacks.
 
 ---
 
-## 🛠 Tech Stack
+## Standout Features
 
-![CI](https://github.com/kyukoten/interview-pilot/actions/workflows/ci.yml/badge.svg)
+### 1. Interactive Mock Interview Simulator & AI STAR Grader
+- Practice mode for technical and behavioral interview questions with a built-in stopwatch timer.
+- STAR framework evaluation (**Situation**, **Task**, **Action**, **Result**) with a 0-100 score, strengths, targeted improvements, and a revised sample answer.
 
-- **Frontend**: React 19, Vite, React Router v7, Axios, SCSS (Dark Glassmorphism UI)
-- **Backend**: Node.js, Express, Mongoose, Multer, PDF-Parse, Puppeteer
-- **AI & LLM**: Google Gemini API (`@google/genai` with structured Zod JSON schemas and model fallbacks)
-- **Database**: MongoDB Atlas
+### 2. Deep ATS Resume Analytics & Keyword Matrix
+- Multi-factor breakdown across **Keyword Alignment**, **Technical Skills**, **Soft Skills & Impact**, and **Experience & Scope**.
+- Matched vs. missing keyword tags plus actionable resume-tailoring recommendations.
+
+### 3. In-Memory PDF Parsing & Tailored Resume Export
+- Streams uploaded PDFs (up to 5 MB, PDF MIME validated) in memory via `multer` and extracts text with `pdf-parse`.
+- Generates a tailored HTML resume and renders a downloadable PDF via headless Puppeteer with `try/finally` browser cleanup.
+
+### 4. Authentication & Security Hardening
+- Password hashing with `bcryptjs` (10 salt rounds) and JWT auth delivered via `httpOnly`, `SameSite=Lax` cookies (`Secure` in production).
+- Token revocation via a MongoDB blacklist collection with a 24-hour TTL index (`expireAfterSeconds: 86400`).
+- Owner-scoped queries (`_id` + `user`) on report reads and PDF exports to prevent IDOR.
 
 ---
 
-## 📦 Getting Started
+## Tech Stack
 
-![CI](https://github.com/kyukoten/interview-pilot/actions/workflows/ci.yml/badge.svg)
+- **Frontend:** React 19, Vite, React Router v7, Axios, SCSS
+- **Backend:** Node.js, Express 5, Mongoose, Multer, `pdf-parse`, Puppeteer, Zod
+- **AI:** `@google/genai` with Zod-to-JSON-Schema structured outputs and model fallback order
+- **Database:** MongoDB Atlas
+- **CI:** GitHub Actions (`.github/workflows/ci.yml` — backend `node --check` + frontend `vite build`)
+
+---
+
+## Project Structure
+
+```text
+interview-pilot/
+├── .github/workflows/ci.yml
+├── Backend/
+│   ├── .env.example
+│   ├── package.json
+│   ├── server.js
+│   └── src/
+│       ├── app.js
+│       ├── config/database.js
+│       ├── controllers/
+│       ├── middlewares/
+│       ├── models/
+│       ├── routes/
+│       └── services/ai.service.js
+├── Frontend/
+│   ├── .env.example
+│   ├── package.json
+│   ├── vite.config.js
+│   └── src/
+│       ├── App.jsx
+│       ├── app.routes.jsx
+│       └── features/
+│           ├── auth/
+│           └── interview/
+├── LICENSE
+└── README.md
+```
+
+---
+
+## API Overview
+
+- `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/logout`, `GET /api/auth/get-me`
+- `POST /api/interview/` (multipart PDF + JD/self-description), `GET /api/interview/`, `GET /api/interview/report/:interviewId`
+- `POST /api/interview/resume/pdf/:interviewReportId`, `POST /api/interview/evaluate-answer`
+
+---
+
+## Getting Started
 
 ### Prerequisites
-- Node.js (v20+ recommended)
-- MongoDB Atlas connection URI
-- Google Gemini API Key from [Google AI Studio](https://aistudio.google.com/)
+- Node.js 20+ (22 recommended)
+- MongoDB Atlas URI
+- Google Gemini API key (`GEMINI_API_KEY`)
 
-### Installation & Run
+### 1. Clone
+```bash
+git clone [https://github.com/kyukoten/interview-pilot.git](https://github.com/kyukoten/interview-pilot.git)
+cd interview-pilot
+```
 
-![CI](https://github.com/kyukoten/interview-pilot/actions/workflows/ci.yml/badge.svg)
+### 2. Backend
+```bash
+cd Backend
+npm install
+cp .env.example .env
+npm run dev
+```
 
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/kyukoten/interview-pilot.git
-   cd interview-pilot
-   ```
-
-2. **Backend Setup**:
-   ```bash
-   cd Backend
-   npm install
-   ```
-   Create `.env` inside `Backend/`:
-   ```env
-   PORT=3000
-   MONGODB_URI=your_mongodb_atlas_connection_string
-   JWT_SECRET=your_super_secret_jwt_key
-   GEMINI_API_KEY=your_google_gemini_api_key
-   FRONTEND_URL=http://localhost:5173
-   ```
-   Start the backend server:
-   ```bash
-   npm run dev
-   ```
-
-3. **Frontend Setup**:
-   ```bash
-   cd ../Frontend
-   npm install
-   npm run dev
-   ```
-   Open **`http://localhost:5173`** in your browser.
+### 3. Frontend
+```bash
+cd ../Frontend
+npm install
+cp .env.example .env
+npm run dev
+```
+Open `http://localhost:5173` (set `VITE_API_URL` if your API runs on another host).
 
 ---
 
-## 👤 Author
+## Notes & Limitations
+- Puppeteer launches Chromium per PDF export; in high-traffic production deployments, pool browsers or offload PDF rendering to a worker queue.
+- No automated integration/unit test runner is wired yet—CI currently validates backend syntax (`npm test`) and frontend production builds (`npm run build`).
 
-![CI](https://github.com/kyukoten/interview-pilot/actions/workflows/ci.yml/badge.svg)
+---
 
+## Author
 - GitHub: [@kyukoten](https://github.com/kyukoten)
