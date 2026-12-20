@@ -1,10 +1,14 @@
 # CareerForge AI 🚀
 
+![CI](https://github.com/kyukoten/interview-pilot/actions/workflows/ci.yml/badge.svg)
+
 An intelligent, full-stack AI platform designed to accelerate tech interview preparation and maximize resume ATS pass rates. Built with **React 19**, **Node.js**, **Express**, **MongoDB**, and **Google Gemini 2.5 Flash**.
 
 ---
 
 ## 🌟 Standout Features
+
+![CI](https://github.com/kyukoten/interview-pilot/actions/workflows/ci.yml/badge.svg)
 
 ### 🎯 1. Interactive Mock Interview Simulator & AI STAR Grader
 - **Practice Mode**: Test your verbal and written responses directly on tailored technical and behavioral questions.
@@ -37,6 +41,8 @@ An intelligent, full-stack AI platform designed to accelerate tech interview pre
 
 ## 🛠 Tech Stack
 
+![CI](https://github.com/kyukoten/interview-pilot/actions/workflows/ci.yml/badge.svg)
+
 - **Frontend**: React 19, Vite, React Router v7, Axios, SCSS (Dark Glassmorphism UI)
 - **Backend**: Node.js, Express, Mongoose, Multer, PDF-Parse, Puppeteer
 - **AI & LLM**: Google Gemini API (`@google/genai` with structured Zod JSON schemas and model fallbacks)
@@ -46,6 +52,8 @@ An intelligent, full-stack AI platform designed to accelerate tech interview pre
 
 ## 📦 Getting Started
 
+![CI](https://github.com/kyukoten/interview-pilot/actions/workflows/ci.yml/badge.svg)
+
 ### Prerequisites
 - Node.js (v20+ recommended)
 - MongoDB Atlas connection URI
@@ -53,10 +61,12 @@ An intelligent, full-stack AI platform designed to accelerate tech interview pre
 
 ### Installation & Run
 
+![CI](https://github.com/kyukoten/interview-pilot/actions/workflows/ci.yml/badge.svg)
+
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/kyukoten/career-forge-ai.git
-   cd career-forge-ai
+   git clone https://github.com/kyukoten/interview-pilot.git
+   cd interview-pilot
    ```
 
 2. **Backend Setup**:
@@ -88,5 +98,7 @@ An intelligent, full-stack AI platform designed to accelerate tech interview pre
 ---
 
 ## 👤 Author
+
+![CI](https://github.com/kyukoten/interview-pilot/actions/workflows/ci.yml/badge.svg)
 
 - GitHub: [@kyukoten](https://github.com/kyukoten)

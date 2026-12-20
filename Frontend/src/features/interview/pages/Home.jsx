@@ -72,7 +72,7 @@ const Home = () => {
             <main className='loading-screen'>
                 <div className='ai-pulsar'>
                     <div className='ai-pulsar__ring'></div>
-                    <div className='ai-pulsar__core'>🚀</div>
+                    <div className='ai-pulsar__core'>ðŸš€</div>
                 </div>
                 <h2>Analyzing Profile with CareerForge AI...</h2>
                 <p className='loading-subtitle'>
@@ -90,7 +90,7 @@ const Home = () => {
             {/* Top Navigation Bar */}
             <nav className='app-navbar'>
                 <div className='app-navbar__brand'>
-                    <span className='app-navbar__logo'>🚀</span>
+                    <span className='app-navbar__logo'>ðŸš€</span>
                     <span className='app-navbar__title'>CareerForge <span className='highlight'>AI</span></span>
                 </div>
                 <div className='app-navbar__actions'>
@@ -115,7 +115,7 @@ const Home = () => {
 
             {validationError && (
                 <div className='validation-alert'>
-                    <span>⚠️</span>
+                    <span>âš ï¸</span>
                     <p>{validationError}</p>
                 </div>
             )}
@@ -167,7 +167,7 @@ const Home = () => {
 
                             {selectedFile ? (
                                 <div className='selected-file-card'>
-                                    <span className='file-icon'>📄</span>
+                                    <span className='file-icon'>ðŸ“„</span>
                                     <div className='file-meta'>
                                         <p className='file-name'>{selectedFile.name}</p>
                                         <p className='file-size'>{(selectedFile.size / 1024).toFixed(1)} KB &bull; Ready for ATS parse</p>
@@ -178,7 +178,7 @@ const Home = () => {
                                         className='remove-file-btn'
                                         title='Remove resume'
                                     >
-                                        ✕
+                                        âœ•
                                     </button>
                                 </div>
                             ) : (
@@ -232,7 +232,7 @@ const Home = () => {
 
                 {/* Card Footer */}
                 <div className='interview-card__footer'>
-                    <span className='footer-info'>⚡ Gemini 2.5 Flash &bull; Deep ATS Match &bull; Approx 10–15s</span>
+                    <span className='footer-info'>âš¡ Gemini 2.5 Flash &bull; Deep ATS Match &bull; Approx 10â€“15s</span>
                     <button
                         onClick={handleGenerateReport}
                         className='generate-btn'
@@ -267,7 +267,7 @@ const Home = () => {
             <footer className='page-footer'>
                 <p>CareerForge AI &bull; Built with React, Node.js, Express, MongoDB &amp; Google Gemini</p>
                 <div className='footer-links'>
-                    <a href='https://github.com/kyukoten/career-forge-ai' target='_blank' rel='noopener noreferrer'>GitHub Repository</a>
+                    <a href='https://github.com/kyukoten/interview-pilot' target='_blank' rel='noopener noreferrer'>GitHub Repository</a>
                     <span>&bull;</span>
                     <span>Created by @kyukoten</span>
                 </div>

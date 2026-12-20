@@ -13,7 +13,7 @@ const NAV_ITEMS = [
     { id: 'roadmap', label: 'Road Map', icon: (<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11" /></svg>) },
 ]
 
-// ── Sub-components ────────────────────────────────────────────────────────────
+// â”€â”€ Sub-components â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const QuestionCard = ({ item, index, questionType = "technical", jobDescription = "" }) => {
     const [ open, setOpen ] = useState(false)
     const [ activeTab, setActiveTab ] = useState('guide') // 'guide' | 'practice'
@@ -94,14 +94,14 @@ const QuestionCard = ({ item, index, questionType = "technical", jobDescription 
                             className={`q-card__tab-btn ${activeTab === 'guide' ? 'q-card__tab-btn--active' : ''}`}
                             onClick={() => setActiveTab('guide')}
                         >
-                            💡 Model Answer & Guidance
+                            ðŸ’¡ Model Answer & Guidance
                         </button>
                         <button
                             type="button"
                             className={`q-card__tab-btn ${activeTab === 'practice' ? 'q-card__tab-btn--active' : ''}`}
                             onClick={() => setActiveTab('practice')}
                         >
-                            🎯 Practice with AI Coach {evaluation && `(Score: ${evaluation.score}%)`}
+                            ðŸŽ¯ Practice with AI Coach {evaluation && `(Score: ${evaluation.score}%)`}
                         </button>
                     </div>
 
@@ -122,7 +122,7 @@ const QuestionCard = ({ item, index, questionType = "technical", jobDescription 
                                 <span>Draft your response (aim for ~150-250 words or 2 minutes):</span>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                                     <div className='practice-box__timer'>
-                                        ⏱️ {formatTime(timerSeconds)}
+                                        â±ï¸ {formatTime(timerSeconds)}
                                     </div>
                                     <button
                                         type="button"
@@ -151,7 +151,7 @@ const QuestionCard = ({ item, index, questionType = "technical", jobDescription 
                                 disabled={evaluating}
                             />
 
-                            {error && <p style={{ color: '#f87171', margin: 0, fontSize: '0.82rem' }}>⚠️ {error}</p>}
+                            {error && <p style={{ color: '#f87171', margin: 0, fontSize: '0.82rem' }}>âš ï¸ {error}</p>}
 
                             <div className='practice-box__actions'>
                                 <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
@@ -194,7 +194,7 @@ const QuestionCard = ({ item, index, questionType = "technical", jobDescription 
                                             gap: '0.4rem'
                                         }}
                                     >
-                                        {evaluating ? 'Evaluating with AI...' : 'Evaluate Answer with AI ✨'}
+                                        {evaluating ? 'Evaluating with AI...' : 'Evaluate Answer with AI âœ¨'}
                                     </button>
                                 </div>
                             </div>
@@ -222,16 +222,16 @@ const QuestionCard = ({ item, index, questionType = "technical", jobDescription 
                                         <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase' }}>STAR Framework Breakdown:</span>
                                         <div className='evaluation-card__star-grid'>
                                             <div className={`evaluation-card__star-item ${evaluation.starChecklist?.situation ? 'evaluation-card__star-item--yes' : 'evaluation-card__star-item--no'}`}>
-                                                {evaluation.starChecklist?.situation ? '✅' : '❌'} Situation
+                                                {evaluation.starChecklist?.situation ? 'âœ…' : 'âŒ'} Situation
                                             </div>
                                             <div className={`evaluation-card__star-item ${evaluation.starChecklist?.task ? 'evaluation-card__star-item--yes' : 'evaluation-card__star-item--no'}`}>
-                                                {evaluation.starChecklist?.task ? '✅' : '❌'} Task
+                                                {evaluation.starChecklist?.task ? 'âœ…' : 'âŒ'} Task
                                             </div>
                                             <div className={`evaluation-card__star-item ${evaluation.starChecklist?.action ? 'evaluation-card__star-item--yes' : 'evaluation-card__star-item--no'}`}>
-                                                {evaluation.starChecklist?.action ? '✅' : '❌'} Action
+                                                {evaluation.starChecklist?.action ? 'âœ…' : 'âŒ'} Action
                                             </div>
                                             <div className={`evaluation-card__star-item ${evaluation.starChecklist?.result ? 'evaluation-card__star-item--yes' : 'evaluation-card__star-item--no'}`}>
-                                                {evaluation.starChecklist?.result ? '✅' : '❌'} Result
+                                                {evaluation.starChecklist?.result ? 'âœ…' : 'âŒ'} Result
                                             </div>
                                         </div>
                                     </div>
@@ -265,7 +265,7 @@ const QuestionCard = ({ item, index, questionType = "technical", jobDescription 
 
                                     {evaluation.improvedAnswer && (
                                         <div className='evaluation-card__improved'>
-                                            <h4>✨ Recommended Polished Version</h4>
+                                            <h4>âœ¨ Recommended Polished Version</h4>
                                             <p>{evaluation.improvedAnswer}</p>
                                         </div>
                                     )}
@@ -296,18 +296,14 @@ const RoadMapDay = ({ day }) => (
     </div>
 )
 
-// ── Main Component ────────────────────────────────────────────────────────────
+// â”€â”€ Main Component â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const Interview = () => {
     const [ activeNav, setActiveNav ] = useState('technical')
-    const { report, getReportById, loading, getResumePdf } = useInterview()
+    const { report, loading, getResumePdf } = useInterview()
     const { interviewId } = useParams()
     const navigate = useNavigate()
 
-    useEffect(() => {
-        if (interviewId) {
-            getReportById(interviewId)
-        }
-    }, [ interviewId ])
+    
 
 
 
@@ -343,7 +339,7 @@ const Interview = () => {
         <div className='interview-page'>
             <div className='interview-layout'>
 
-                {/* ── Left Nav ── */}
+                {/* â”€â”€ Left Nav â”€â”€ */}
                 <nav className='interview-nav'>
                     <button
                         onClick={() => navigate('/')}
@@ -361,7 +357,7 @@ const Interview = () => {
                             borderRadius: '6px'
                         }}
                     >
-                        ← Back to Dashboard
+                        â† Back to Dashboard
                     </button>
                     <div className="nav-content">
                         <p className='interview-nav__label'>Sections</p>
@@ -386,7 +382,7 @@ const Interview = () => {
 
                 <div className='interview-divider' />
 
-                {/* ── Center Content ── */}
+                {/* â”€â”€ Center Content â”€â”€ */}
                 <main className='interview-content'>
                     {activeNav === 'technical' && (
                         <section>
@@ -489,7 +485,7 @@ const Interview = () => {
                                 <div className='ats-keyword-box ats-keyword-box--matched'>
                                     <div className='ats-keyword-box__header'>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                                            <span>✅</span>
+                                            <span>âœ…</span>
                                             <h3>Matched Keywords in Resume</h3>
                                         </div>
                                         <span className='ats-count-badge ats-count-badge--green'>{atsData.matchedKeywords?.length || 0}</span>
@@ -499,7 +495,7 @@ const Interview = () => {
                                         {atsData.matchedKeywords && atsData.matchedKeywords.length > 0 ? (
                                             atsData.matchedKeywords.map((kw, i) => (
                                                 <span key={i} className='kw-tag kw-tag--matched'>
-                                                    ✓ {kw}
+                                                    âœ“ {kw}
                                                 </span>
                                             ))
                                         ) : (
@@ -511,7 +507,7 @@ const Interview = () => {
                                 <div className='ats-keyword-box ats-keyword-box--missing'>
                                     <div className='ats-keyword-box__header'>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                                            <span>⚠️</span>
+                                            <span>âš ï¸</span>
                                             <h3>Critical Missing Keywords</h3>
                                         </div>
                                         <span className='ats-count-badge ats-count-badge--amber'>{atsData.missingKeywords?.length || 0}</span>
@@ -535,7 +531,7 @@ const Interview = () => {
                             {atsData.recommendations && atsData.recommendations.length > 0 && (
                                 <div className='ats-recommendations-card'>
                                     <div className='ats-recommendations-card__header'>
-                                        <span>💡</span>
+                                        <span>ðŸ’¡</span>
                                         <h3>Actionable ATS Recommendations</h3>
                                     </div>
                                     <ul className='ats-recommendations-list'>
@@ -565,7 +561,7 @@ const Interview = () => {
 
                 <div className='interview-divider' />
 
-                {/* ── Right Sidebar ── */}
+                {/* â”€â”€ Right Sidebar â”€â”€ */}
                 <aside className='interview-sidebar'>
 
                     {/* Match Score */}
