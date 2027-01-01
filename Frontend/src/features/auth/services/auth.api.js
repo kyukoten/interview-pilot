@@ -6,7 +6,7 @@ const api = axios.create({
 })
 
 export async function register({ username, email, password }) {
-    const response = await api.post('/api/auth/register', {
+    const response = await api.post("/api/auth/register", {
         username, email, password
     })
     return response.data
@@ -20,7 +20,7 @@ export async function login({ email, password }) {
 }
 
 export async function logout() {
-    const response = await api.get("/api/auth/logout")
+    const response = await api.post("/api/auth/logout")
     return response.data
 }
 

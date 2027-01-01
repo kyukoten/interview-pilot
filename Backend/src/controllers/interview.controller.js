@@ -1,9 +1,14 @@
+const mongoose = require("mongoose")
 const pdfParse = require("pdf-parse")
 const { generateInterviewReport, generateResumePdf, evaluateCandidateAnswer } = require("../services/ai.service")
 const interviewReportModel = require("../models/interviewReport.model")
 
-
-
+const MAX_JD_LENGTH = 5000
+const MIN_JD_LENGTH = 20
+const MIN_SELF_DESC_LENGTH = 15
+const MAX_SELF_DESC_LENGTH = 5000
+const MAX_QUESTION_LENGTH = 2000
+const MAX_ANSWER_LENGTH = 10000
 
 /**
  * @description Controller to generate interview report based on user self description, resume and job description.
@@ -14,16 +19,33 @@ async function generateInterViewReportController(req, res) {
         if (req.file && req.file.buffer) {
             try {
                 const parsed = await (new pdfParse.PDFParse(Uint8Array.from(req.file.buffer))).getText()
-                resumeText = parsed.text || ""
+                resumeText = (parsed.text || "").trim()
             } catch (pdfErr) {
                 console.warn("Failed to parse PDF:", pdfErr.message)
+                return res.status(400).json({
+                    message: "Could not read text from the uploaded PDF. Please upload a valid text-based PDF or use the self-description field."
+                })
             }
         }
-        const { selfDescription, jobDescription } = req.body
 
-        if (!jobDescription) {
+        const jobDescription = typeof req.body?.jobDescription === "string" ? req.body.jobDescription.trim() : ""
+        const selfDescription = typeof req.body?.selfDescription === "string" ? req.body.selfDescription.trim() : ""
+
+        if (jobDescription.length < MIN_JD_LENGTH || jobDescription.length > MAX_JD_LENGTH) {
             return res.status(400).json({
-                message: "Job description is required."
+                message: `Job description must be between ${MIN_JD_LENGTH} and ${MAX_JD_LENGTH} characters.`
+            })
+        }
+
+        if (selfDescription.length > MAX_SELF_DESC_LENGTH) {
+            return res.status(400).json({
+                message: `Self description must be ${MAX_SELF_DESC_LENGTH} characters or fewer.`
+            })
+        }
+
+        if (!resumeText && selfDescription.length < MIN_SELF_DESC_LENGTH) {
+            return res.status(400).json({
+                message: "Please upload a readable PDF resume or provide a self-description (at least 15 characters)."
             })
         }
 
@@ -60,6 +82,12 @@ async function getInterviewReportByIdController(req, res) {
     try {
         const { interviewId } = req.params
 
+        if (!mongoose.Types.ObjectId.isValid(interviewId)) {
+            return res.status(400).json({
+                message: "Invalid interview report ID."
+            })
+        }
+
         const interviewReport = await interviewReportModel.findOne({ _id: interviewId, user: req.user.id })
 
         if (!interviewReport) {
@@ -80,13 +108,15 @@ async function getInterviewReportByIdController(req, res) {
     }
 }
 
-
-/** 
+/**
  * @description Controller to get all interview reports of logged in user.
  */
 async function getAllInterviewReportsController(req, res) {
     try {
-        const interviewReports = await interviewReportModel.find({ user: req.user.id }).sort({ createdAt: -1 }).select("-resume -selfDescription -jobDescription -__v -technicalQuestions -behavioralQuestions -skillGaps -preparationPlan")
+        const interviewReports = await interviewReportModel
+            .find({ user: req.user.id })
+            .sort({ createdAt: -1 })
+            .select("-resume -selfDescription -jobDescription -__v -technicalQuestions -behavioralQuestions -skillGaps -preparationPlan -cachedResumeData -practiceAttempts")
 
         res.status(200).json({
             message: "Interview reports fetched successfully.",
@@ -100,13 +130,20 @@ async function getAllInterviewReportsController(req, res) {
     }
 }
 
-
 /**
  * @description Controller to generate resume PDF based on user self description, resume and job description.
+ *              Uses cached structured resume data when available unless ?refresh=true is provided.
  */
 async function generateResumePdfController(req, res) {
     try {
         const { interviewReportId } = req.params
+        const forceRefresh = req.query?.refresh === "true"
+
+        if (!mongoose.Types.ObjectId.isValid(interviewReportId)) {
+            return res.status(400).json({
+                message: "Invalid interview report ID."
+            })
+        }
 
         const interviewReport = await interviewReportModel.findOne({ _id: interviewReportId, user: req.user.id })
 
@@ -116,13 +153,30 @@ async function generateResumePdfController(req, res) {
             })
         }
 
-        const { resume, jobDescription, selfDescription } = interviewReport
+        const { resume, jobDescription, selfDescription, cachedResumeData } = interviewReport
+        const useCache = !forceRefresh && cachedResumeData && typeof cachedResumeData === "object"
 
-        const pdfBuffer = await generateResumePdf({ resume, jobDescription, selfDescription })
+        const result = await generateResumePdf({
+            resume,
+            jobDescription,
+            selfDescription,
+            cachedData: useCache ? cachedResumeData : null
+        })
+
+        // Support both { pdfBuffer, resumeData } and raw Buffer (for simple mocks)
+        const pdfBuffer = Buffer.isBuffer(result) ? result : result.pdfBuffer
+        const resumeData = Buffer.isBuffer(result) ? null : result.resumeData
+
+        if (!useCache && resumeData) {
+            interviewReport.cachedResumeData = resumeData
+            interviewReport.cachedResumeUpdatedAt = new Date()
+            await interviewReport.save()
+        }
 
         res.set({
             "Content-Type": "application/pdf",
-            "Content-Disposition": `attachment; filename=resume_${interviewReportId}.pdf`
+            "Content-Disposition": `attachment; filename="resume_${interviewReportId}.pdf"`,
+            "X-Resume-Cache": useCache ? "HIT" : "MISS"
         })
 
         res.send(pdfBuffer)
@@ -135,15 +189,69 @@ async function generateResumePdfController(req, res) {
 }
 
 /**
+ * @description Controller to delete a single interview report owned by the logged in user.
+ */
+async function deleteInterviewReportController(req, res) {
+    try {
+        const { interviewId } = req.params
+
+        if (!mongoose.Types.ObjectId.isValid(interviewId)) {
+            return res.status(400).json({
+                message: "Invalid interview report ID."
+            })
+        }
+
+        const deleted = await interviewReportModel.findOneAndDelete({ _id: interviewId, user: req.user.id })
+
+        if (!deleted) {
+            return res.status(404).json({
+                message: "Interview report not found."
+            })
+        }
+
+        res.status(200).json({
+            message: "Interview report deleted successfully.",
+            deletedId: interviewId
+        })
+    } catch (err) {
+        console.error("Error deleting interview report:", err)
+        res.status(500).json({
+            message: err.message || "Failed to delete interview report."
+        })
+    }
+}
+
+/**
  * @description Controller to evaluate a candidate's practiced answer using STAR criteria.
+ *              Persists the attempt on the report when interviewReportId & questionIndex are provided.
  */
 async function evaluateAnswerController(req, res) {
     try {
-        const { question, userAnswer, questionType, jobDescription } = req.body
+        const question = typeof req.body?.question === "string" ? req.body.question.trim() : ""
+        const userAnswer = typeof req.body?.userAnswer === "string" ? req.body.userAnswer.trim() : ""
+        const jobDescription = typeof req.body?.jobDescription === "string" ? req.body.jobDescription.trim().slice(0, MAX_JD_LENGTH) : ""
+        const questionType = req.body?.questionType === "behavioral" ? "behavioral" : "technical"
+        const interviewReportId = typeof req.body?.interviewReportId === "string" ? req.body.interviewReportId.trim() : ""
+        const questionIndex = Number.isInteger(req.body?.questionIndex) ? req.body.questionIndex : null
+        const durationSeconds = Number.isFinite(req.body?.durationSeconds) && req.body.durationSeconds >= 0
+            ? Math.round(req.body.durationSeconds)
+            : 0
 
         if (!question || !userAnswer) {
             return res.status(400).json({
                 message: "Both question and your answer are required for evaluation."
+            })
+        }
+
+        if (question.length > MAX_QUESTION_LENGTH) {
+            return res.status(400).json({
+                message: `Question must be ${MAX_QUESTION_LENGTH} characters or fewer.`
+            })
+        }
+
+        if (userAnswer.length > MAX_ANSWER_LENGTH) {
+            return res.status(400).json({
+                message: `Answer must be ${MAX_ANSWER_LENGTH} characters or fewer.`
             })
         }
 
@@ -154,9 +262,39 @@ async function evaluateAnswerController(req, res) {
             jobDescription
         })
 
+        let savedAttempt = null
+        if (interviewReportId && questionIndex !== null && mongoose.Types.ObjectId.isValid(interviewReportId)) {
+            const report = await interviewReportModel.findOne({ _id: interviewReportId, user: req.user.id })
+            if (report) {
+                const attempt = {
+                    questionType,
+                    questionIndex,
+                    question,
+                    userAnswer,
+                    durationSeconds,
+                    evaluation,
+                    practicedAt: new Date()
+                }
+                if (!Array.isArray(report.practiceAttempts)) {
+                    report.practiceAttempts = []
+                }
+                const existingIdx = report.practiceAttempts.findIndex(
+                    a => a.questionType === questionType && a.questionIndex === questionIndex
+                )
+                if (existingIdx >= 0) {
+                    report.practiceAttempts[existingIdx] = attempt
+                } else {
+                    report.practiceAttempts.push(attempt)
+                }
+                await report.save()
+                savedAttempt = attempt
+            }
+        }
+
         res.status(200).json({
             message: "Answer evaluated successfully.",
-            evaluation
+            evaluation,
+            savedAttempt
         })
     } catch (err) {
         console.error("Evaluation error:", err)
@@ -170,6 +308,7 @@ module.exports = {
     generateInterViewReportController,
     getInterviewReportByIdController,
     getAllInterviewReportsController,
+    deleteInterviewReportController,
     generateResumePdfController,
     evaluateAnswerController
 }

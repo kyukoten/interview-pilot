@@ -3,25 +3,46 @@ const bcrypt = require("bcryptjs")
 const jwt = require("jsonwebtoken")
 const tokenBlacklistModel = require("../models/blacklist.model")
 
-const cookieOptions = {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    maxAge: 24 * 60 * 60 * 1000
-}
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-const clearCookieOptions = {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production"
+function getCookieOptions({ includeMaxAge = true } = {}) {
+    const rawSameSite = (process.env.COOKIE_SAME_SITE || "lax").toLowerCase()
+    const sameSite = [ "lax", "strict", "none" ].includes(rawSameSite) ? rawSameSite : "lax"
+    const secure = sameSite === "none" || process.env.NODE_ENV === "production"
+
+    const options = {
+        httpOnly: true,
+        sameSite,
+        secure
+    }
+
+    if (includeMaxAge) {
+        options.maxAge = 24 * 60 * 60 * 1000
+    }
+
+    return options
 }
 
 async function registerUserController(req, res) {
-    const { username, email, password } = req.body
+    const username = typeof req.body?.username === "string" ? req.body.username.trim() : ""
+    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : ""
+    const password = typeof req.body?.password === "string" ? req.body.password : ""
 
     if (!username || !email || !password) {
         return res.status(400).json({
             message: "Please provide username, email and password"
+        })
+    }
+
+    if (!EMAIL_REGEX.test(email)) {
+        return res.status(400).json({
+            message: "Please provide a valid email address"
+        })
+    }
+
+    if (password.length < 6) {
+        return res.status(400).json({
+            message: "Password must be at least 6 characters long"
         })
     }
 
@@ -30,7 +51,7 @@ async function registerUserController(req, res) {
     })
 
     if (isUserAlreadyExists) {
-        return res.status(400).json({
+        return res.status(409).json({
             message: "Account already exists with this email address or username"
         })
     }
@@ -44,7 +65,7 @@ async function registerUserController(req, res) {
         { expiresIn: "1d" }
     )
 
-    res.cookie("token", token, cookieOptions)
+    res.cookie("token", token, getCookieOptions())
     res.status(201).json({
         message: "User registered successfully",
         user: { id: user._id, username: user.username, email: user.email }
@@ -52,7 +73,13 @@ async function registerUserController(req, res) {
 }
 
 async function loginUserController(req, res) {
-    const { email, password } = req.body
+    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : ""
+    const password = typeof req.body?.password === "string" ? req.body.password : ""
+
+    if (!email || !password) {
+        return res.status(400).json({ message: "Email and password are required" })
+    }
+
     const user = await userModel.findOne({ email })
 
     if (!user) {
@@ -70,19 +97,26 @@ async function loginUserController(req, res) {
         { expiresIn: "1d" }
     )
 
-    res.cookie("token", token, cookieOptions)
+    res.cookie("token", token, getCookieOptions())
     res.status(200).json({
-        message: "User loggedIn successfully.",
+        message: "User logged in successfully.",
         user: { id: user._id, username: user.username, email: user.email }
     })
 }
 
 async function logoutUserController(req, res) {
-    const token = req.cookies.token
+    const token = req.cookies?.token
     if (token) {
-        await tokenBlacklistModel.create({ token })
+        try {
+            jwt.verify(token, process.env.JWT_SECRET)
+            await tokenBlacklistModel.create({ token })
+        } catch (err) {
+            if (err.code !== 11000 && err.name !== "JsonWebTokenError" && err.name !== "TokenExpiredError") {
+                throw err
+            }
+        }
     }
-    res.clearCookie("token", clearCookieOptions)
+    res.clearCookie("token", getCookieOptions({ includeMaxAge: false }))
     res.status(200).json({ message: "User logged out successfully" })
 }
 

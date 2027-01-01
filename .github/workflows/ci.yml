@@ -19,12 +19,17 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Verify Backend syntax
+      - name: Verify Backend syntax and API tests
         working-directory: Backend
-        run: npm test
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: "true"
+        run: |
+          npm ci
+          npm test
 
-      - name: Build Frontend
+      - name: Lint and build Frontend
         working-directory: Frontend
         run: |
           npm ci
+          npm run lint
           npm run build

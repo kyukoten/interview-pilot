@@ -78,6 +78,49 @@ const atsAnalysisSchema = new mongoose.Schema({
     _id: false
 })
 
+const practiceAttemptSchema = new mongoose.Schema({
+    questionType: {
+        type: String,
+        enum: [ "technical", "behavioral" ],
+        required: true
+    },
+    questionIndex: {
+        type: Number,
+        required: true
+    },
+    question: {
+        type: String,
+        required: true
+    },
+    userAnswer: {
+        type: String,
+        required: true
+    },
+    durationSeconds: {
+        type: Number,
+        default: 0
+    },
+    evaluation: {
+        score: { type: Number, min: 0, max: 100 },
+        feedback: { type: String },
+        starChecklist: {
+            situation: { type: Boolean },
+            task: { type: Boolean },
+            action: { type: Boolean },
+            result: { type: Boolean }
+        },
+        strengths: [ { type: String } ],
+        improvements: [ { type: String } ],
+        improvedAnswer: { type: String }
+    },
+    practicedAt: {
+        type: Date,
+        default: Date.now
+    }
+}, {
+    _id: false
+})
+
 const interviewReportSchema = new mongoose.Schema({
     jobDescription: {
         type: String,
@@ -99,6 +142,15 @@ const interviewReportSchema = new mongoose.Schema({
     behavioralQuestions: [ behavioralQuestionSchema ],
     skillGaps: [ skillGapSchema ],
     preparationPlan: [ preparationPlanSchema ],
+    practiceAttempts: [ practiceAttemptSchema ],
+    cachedResumeData: {
+        type: mongoose.Schema.Types.Mixed,
+        default: null
+    },
+    cachedResumeUpdatedAt: {
+        type: Date,
+        default: null
+    },
     user: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "users"
