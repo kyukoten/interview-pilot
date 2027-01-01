@@ -1,11 +1,10 @@
-import { createContext, useEffect, useState } from "react";
-import { getMe } from "./services/auth.api";
-
-export const AuthContext = createContext()
+import { useEffect, useState } from "react"
+import { getMe } from "./services/auth.api"
+import { AuthContext } from "./authContext"
 
 export const AuthProvider = ({ children }) => {
-    const [user, setUser] = useState(null)
-    const [loading, setLoading] = useState(true)
+    const [ user, setUser ] = useState(null)
+    const [ loading, setLoading ] = useState(true)
 
     useEffect(() => {
         const fetchCurrentUser = async () => {

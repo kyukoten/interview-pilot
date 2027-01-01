@@ -1,30 +1,81 @@
+const fs = require("fs")
 const { GoogleGenAI } = require("@google/genai")
 const { z } = require("zod")
 const { zodToJsonSchema } = require("zod-to-json-schema")
 const puppeteer = require("puppeteer")
+const sanitizeHtml = require("sanitize-html")
 
-const ai = new GoogleGenAI({
-    apiKey: process.env.GEMINI_API_KEY || process.env.GOOGLE_GENAI_API_KEY
-})
+let aiClient = null
 
-const DEFAULT_MODELS = [
+function getAiClient() {
+    if (!aiClient) {
+        const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENAI_API_KEY
+        if (!apiKey) {
+            throw new Error("GEMINI_API_KEY is not configured.")
+        }
+        aiClient = new GoogleGenAI({ apiKey })
+    }
+    return aiClient
+}
+
+const DEFAULT_MODELS = [ ...new Set([
     process.env.GEMINI_MODEL,
-    "gemini-2.5-flash",
-    "gemini-2.0-flash",
-    "gemini-1.5-flash",
-    "gemini-3-flash-preview"
-].filter(Boolean)
+    "gemini-3.5-flash-lite",
+    "gemini-3-flash-preview",
+    "gemini-2.5-flash"
+].filter(Boolean)) ]
+
+const ALLOWED_RESUME_TAGS = [
+    "html", "head", "body", "title", "style",
+    "header", "footer", "main", "section", "article", "aside", "div", "span",
+    "h1", "h2", "h3", "h4", "h5", "h6",
+    "p", "ul", "ol", "li", "strong", "b", "em", "i", "u", "small", "br", "hr",
+    "table", "thead", "tbody", "tfoot", "tr", "th", "td", "a"
+]
+
+function sanitizeResumeHtml(rawHtml) {
+    const cleaned = sanitizeHtml(rawHtml, {
+        allowedTags: ALLOWED_RESUME_TAGS,
+        allowedAttributes: {
+            "*": [ "class", "style" ],
+            a: [ "href", "title" ]
+        },
+        allowedSchemes: [ "http", "https", "mailto" ],
+        allowVulnerableTags: true,
+        transformTags: {
+            "*": (tagName, attribs) => {
+                if (typeof attribs.style === "string") {
+                    attribs.style = attribs.style
+                        .replace(/@import[^;]*;?/gi, "")
+                        .replace(/url\s*\([^)]*\)/gi, "none")
+                }
+                return { tagName, attribs }
+            }
+        }
+    })
+
+    // Strip CSS @import and url(...) directives to prevent external fetches from styles
+    return cleaned.replace(/<style\b[^>]*>([\s\S]*?)<\/style>/gi, (match, css) => {
+        const safeCss = css
+            .replace(/@import[^;]*;?/gi, "")
+            .replace(/url\s*\([^)]*\)/gi, "none")
+        return `<style>${safeCss}</style>`
+    })
+}
 
 async function generateStructuredContent({ prompt, schema }) {
+    const jsonSchema = zodToJsonSchema(schema)
+    delete jsonSchema.$schema
+
     let lastError = null
     for (const model of DEFAULT_MODELS) {
         try {
-            const response = await ai.models.generateContent({
+            const response = await getAiClient().models.generateContent({
                 model,
                 contents: prompt,
                 config: {
                     responseMimeType: "application/json",
-                    responseSchema: zodToJsonSchema(schema),
+                    responseJsonSchema: jsonSchema,
                 }
             })
             if (response && response.text) {
@@ -39,7 +90,7 @@ async function generateStructuredContent({ prompt, schema }) {
 }
 
 const interviewReportSchema = z.object({
-    matchScore: z.number().describe("A score between 0 and 100 indicating how well the candidate's profile matches the job describe"),
+    matchScore: z.number().describe("A score between 0 and 100 indicating how well the candidate's profile matches the job description"),
     atsAnalysis: z.object({
         breakdown: z.object({
             keywordMatch: z.number().min(0).max(100).describe("Score for ATS keyword density and alignment (0-100)"),
@@ -128,11 +179,62 @@ Evaluate this response objectively:
     return await generateStructuredContent({ prompt, schema: answerEvaluationSchema })
 }
 
+function findSystemBrowserPath() {
+    if (process.env.PUPPETEER_EXECUTABLE_PATH && fs.existsSync(process.env.PUPPETEER_EXECUTABLE_PATH)) {
+        return process.env.PUPPETEER_EXECUTABLE_PATH
+    }
+
+    const candidates = [
+        "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+        "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+        "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+        "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
+        "/usr/bin/google-chrome",
+        "/usr/bin/chromium",
+        "/usr/bin/chromium-browser",
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    ]
+
+    return candidates.find(p => fs.existsSync(p)) || undefined
+}
+
+async function launchBrowser() {
+    const baseOptions = {
+        headless: true,
+        args: [ "--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage" ]
+    }
+
+    if (process.env.PUPPETEER_EXECUTABLE_PATH) {
+        return await puppeteer.launch({ ...baseOptions, executablePath: process.env.PUPPETEER_EXECUTABLE_PATH })
+    }
+
+    try {
+        return await puppeteer.launch(baseOptions)
+    } catch (err) {
+        const systemPath = findSystemBrowserPath()
+        if (!systemPath) throw err
+        console.warn(`[PDF] Bundled Chrome unavailable; falling back to system browser: ${systemPath}`)
+        return await puppeteer.launch({ ...baseOptions, executablePath: systemPath })
+    }
+}
+
 async function generatePdfFromHtml(htmlContent) {
-    const browser = await puppeteer.launch()
+    const safeHtml = sanitizeResumeHtml(htmlContent)
+    const browser = await launchBrowser()
     try {
         const page = await browser.newPage()
-        await page.setContent(htmlContent, { waitUntil: "networkidle0" })
+        await page.setJavaScriptEnabled(false)
+        await page.setRequestInterception(true)
+        page.on("request", (req) => {
+            const url = req.url()
+            if (url === "about:blank" || url.startsWith("data:")) {
+                req.continue()
+            } else {
+                req.abort()
+            }
+        })
+
+        await page.setContent(safeHtml, { waitUntil: "domcontentloaded", timeout: 15000 })
         return await page.pdf({
             format: "A4",
             margin: {
@@ -147,27 +249,370 @@ async function generatePdfFromHtml(htmlContent) {
     }
 }
 
-async function generateResumePdf({ resume, selfDescription, jobDescription }) {
-    const resumePdfSchema = z.object({
-        html: z.string().describe("The HTML content of the resume which can be converted to PDF using any library like puppeteer")
-    })
+const resumeDataSchema = z.object({
+    name: z.string().describe("Candidate full name, or 'Candidate Name' if not provided"),
+    email: z.string().optional().default("").describe("Email address if provided, else empty string"),
+    phone: z.string().optional().default("").describe("Phone number if provided, else empty string"),
+    portfolio: z.string().optional().default("").describe("Portfolio or personal website URL/label if provided, else empty string"),
+    github: z.string().optional().default("").describe("GitHub profile URL/handle if provided, else empty string"),
+    linkedin: z.string().optional().default("").describe("LinkedIn profile URL/handle if provided, else empty string"),
+    education: z.array(z.object({
+        institution: z.string(),
+        location: z.string().optional().default(""),
+        degree: z.string().describe("Degree, major, and GPA if provided"),
+        dates: z.string().optional().default(""),
+        courses: z.string().optional().default("").describe("Relevant coursework comma-separated if provided")
+    })).default([]),
+    skillsSummary: z.array(z.object({
+        category: z.string().describe("Skill category e.g. Languages, Frameworks, Tools, Platforms, Soft Skills"),
+        items: z.string().describe("Comma-separated list of skills")
+    })).default([]),
+    experience: z.array(z.object({
+        organization: z.string(),
+        location: z.string().optional().default(""),
+        role: z.string(),
+        dates: z.string().optional().default(""),
+        bullets: z.array(z.object({
+            title: z.string().optional().default("").describe("Short bold lead-in label for the bullet if appropriate"),
+            description: z.string().describe("Impactful, concise bullet description")
+        })).default([])
+    })).default([]),
+    projects: z.array(z.object({
+        title: z.string().describe("Project title and brief focus area in parentheses if relevant"),
+        description: z.string().describe("Concise description including tech stack and date if known")
+    })).default([]),
+    publications: z.array(z.object({
+        title: z.string(),
+        description: z.string()
+    })).default([]),
+    honorsAndAwards: z.array(z.string()).default([]),
+    volunteerExperience: z.array(z.object({
+        organization: z.string(),
+        location: z.string().optional().default(""),
+        role: z.string(),
+        dates: z.string().optional().default("")
+    })).default([])
+})
 
-    const prompt = `Generate resume for a candidate with the following details:
-                        Resume: ${resume}
-                        Self Description: ${selfDescription}
-                        Job Description: ${jobDescription}
-
-                        the response should be a JSON object with a single field "html" which contains the HTML content of the resume which can be converted to PDF using any library like puppeteer.
-                        The resume should be tailored for the given job description and should highlight the candidate's strengths and relevant experience. The HTML content should be well-formatted and structured, making it easy to read and visually appealing.
-                        The content of resume should be not sound like it's generated by AI and should be as close as possible to a real human-written resume.
-                        you can highlight the content using some colors or different font styles but the overall design should be simple and professional.
-                        The content should be ATS friendly, i.e. it should be easily parsable by ATS systems without losing important information.
-                        The resume should not be so lengthy, it should ideally be 1-2 pages long when converted to PDF. Focus on quality rather than quantity and make sure to include all the relevant information that can increase the candidate's chances of getting an interview call for the given job description.
-                    `
-
-    const jsonContent = await generateStructuredContent({ prompt, schema: resumePdfSchema })
-    const pdfBuffer = await generatePdfFromHtml(jsonContent.html)
-    return pdfBuffer
+function escapeHtml(value) {
+    return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;")
 }
 
-module.exports = { generateInterviewReport, generateResumePdf, evaluateCandidateAnswer }
+function normalizeUrl(raw, fallbackPrefix = "https://") {
+    const trimmed = String(raw || "").trim()
+    if (!trimmed) return ""
+    if (/^(https?:\/\/|mailto:)/i.test(trimmed)) return trimmed
+    if (fallbackPrefix === "mailto:") return `mailto:${trimmed}`
+    return `${fallbackPrefix}${trimmed.replace(/^\/+/, "")}`
+}
+
+function renderLatexStyleResumeHtml(data) {
+    const name = escapeHtml(data.name || "Candidate")
+    const email = String(data.email || "").trim()
+    const phone = String(data.phone || "").trim()
+    const portfolio = String(data.portfolio || "").trim()
+    const github = String(data.github || "").trim()
+    const linkedin = String(data.linkedin || "").trim()
+
+    const leftRows = [
+        `<div class="candidate-name">${name}</div>`,
+        portfolio ? `<div>Portfolio: <a href="${escapeHtml(normalizeUrl(portfolio))}">${escapeHtml(portfolio.replace(/^https?:\/\//i, ""))}</a></div>` : "",
+        github ? `<div>GitHub: <a href="${escapeHtml(normalizeUrl(github))}">${escapeHtml(github.replace(/^https?:\/\//i, ""))}</a></div>` : "",
+        linkedin ? `<div>LinkedIn: <a href="${escapeHtml(normalizeUrl(linkedin))}">${escapeHtml(linkedin.replace(/^https?:\/\//i, ""))}</a></div>` : ""
+    ].filter(Boolean).join("")
+
+    const rightRows = [
+        email ? `<div>Email: <a href="${escapeHtml(normalizeUrl(email, "mailto:"))}">${escapeHtml(email)}</a></div>` : "",
+        phone ? `<div>Mobile: ${escapeHtml(phone)}</div>` : ""
+    ].filter(Boolean).join("")
+
+    const section = (title, body) => body ? `
+        <section class="cv-section">
+            <h2>${escapeHtml(title)}</h2>
+            ${body}
+        </section>` : ""
+
+    const educationHtml = (data.education || []).length ? `
+        <ul class="subhead-list">
+            ${data.education.map(edu => `
+                <li>
+                    <div class="row">
+                        <span class="bold">${escapeHtml(edu.institution)}</span>
+                        <span>${escapeHtml(edu.location)}</span>
+                    </div>
+                    <div class="row italic">
+                        <span>${escapeHtml(edu.degree)}</span>
+                        <span>${escapeHtml(edu.dates)}</span>
+                    </div>
+                    ${edu.courses ? `<div class="courses"><em><strong>Courses:</strong> ${escapeHtml(edu.courses)}</em></div>` : ""}
+                </li>
+            `).join("")}
+        </ul>` : ""
+
+    const skillsHtml = (data.skillsSummary || []).length ? `
+        <table class="skills-table">
+            <tbody>
+                ${data.skillsSummary.map(s => `
+                    <tr>
+                        <td class="skill-cat">&bull;&nbsp;&nbsp;<strong>${escapeHtml(s.category)}:</strong></td>
+                        <td class="skill-items">${escapeHtml(s.items)}</td>
+                    </tr>
+                `).join("")}
+            </tbody>
+        </table>` : ""
+
+    const experienceHtml = (data.experience || []).length ? `
+        <ul class="subhead-list">
+            ${data.experience.map(exp => `
+                <li>
+                    <div class="row">
+                        <span class="bold">${escapeHtml(exp.organization)}</span>
+                        <span>${escapeHtml(exp.location)}</span>
+                    </div>
+                    <div class="row italic">
+                        <span>${escapeHtml(exp.role)}</span>
+                        <span>${escapeHtml(exp.dates)}</span>
+                    </div>
+                    ${(exp.bullets || []).length ? `
+                        <ul class="detail-list">
+                            ${exp.bullets.map(b => b.title
+                                ? `<li><strong>${escapeHtml(b.title)}:</strong> ${escapeHtml(b.description)}</li>`
+                                : `<li>${escapeHtml(b.description)}</li>`
+                            ).join("")}
+                        </ul>` : ""}
+                </li>
+            `).join("")}
+        </ul>` : ""
+
+    const projectsHtml = (data.projects || []).length ? `
+        <ul class="subhead-list compact-bullets">
+            ${data.projects.map(p => `
+                <li><strong>${escapeHtml(p.title)}:</strong> ${escapeHtml(p.description)}</li>
+            `).join("")}
+        </ul>` : ""
+
+    const publicationsHtml = (data.publications || []).length ? `
+        <ul class="subhead-list compact-bullets">
+            ${data.publications.map(p => `
+                <li><strong>${escapeHtml(p.title)}:</strong> ${escapeHtml(p.description)}</li>
+            `).join("")}
+        </ul>` : ""
+
+    const awardsHtml = (data.honorsAndAwards || []).length ? `
+        <ul class="subhead-list compact-bullets">
+            ${data.honorsAndAwards.map(a => `<li>${escapeHtml(a)}</li>`).join("")}
+        </ul>` : ""
+
+    const volunteerHtml = (data.volunteerExperience || []).length ? `
+        <ul class="subhead-list">
+            ${data.volunteerExperience.map(v => `
+                <li>
+                    <div class="row">
+                        <span class="bold">${escapeHtml(v.organization)}</span>
+                        <span>${escapeHtml(v.location)}</span>
+                    </div>
+                    <div class="row italic">
+                        <span>${escapeHtml(v.role)}</span>
+                        <span>${escapeHtml(v.dates)}</span>
+                    </div>
+                </li>
+            `).join("")}
+        </ul>` : ""
+
+    return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  @page {
+    size: A4;
+    margin: 12mm 14mm 12mm 14mm;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  body {
+    font-family: "Times New Roman", "Liberation Serif", Georgia, serif;
+    font-size: 9.6pt;
+    line-height: 1.28;
+    color: #000;
+    background: #fff;
+  }
+  a {
+    color: #000;
+    text-decoration: none;
+  }
+  .cv-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12pt;
+    margin-bottom: 8pt;
+    font-size: 9.4pt;
+    line-height: 1.32;
+  }
+  .cv-header-right {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .candidate-name {
+    font-size: 19pt;
+    font-weight: 700;
+    line-height: 1.1;
+    margin-bottom: 2pt;
+    letter-spacing: -0.01em;
+  }
+  .cv-section {
+    margin-top: 8pt;
+  }
+  .cv-section h2 {
+    font-size: 11pt;
+    font-weight: 600;
+    font-variant: small-caps;
+    letter-spacing: 0.04em;
+    border-bottom: 0.9pt solid #000;
+    padding-bottom: 1.5pt;
+    margin-bottom: 4.5pt;
+  }
+  .subhead-list {
+    list-style: none;
+    padding-left: 10pt;
+  }
+  .subhead-list > li {
+    position: relative;
+    margin-bottom: 4.5pt;
+    page-break-inside: avoid;
+  }
+  .subhead-list > li::before {
+    content: "\\2022";
+    position: absolute;
+    left: -9pt;
+    top: 0;
+    font-size: 8.5pt;
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10pt;
+    font-size: 9.6pt;
+  }
+  .bold { font-weight: 700; }
+  .italic {
+    font-style: italic;
+    font-size: 9.1pt;
+  }
+  .courses {
+    font-size: 8.4pt;
+    margin-top: 1.5pt;
+    line-height: 1.25;
+  }
+  .skills-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9.1pt;
+    line-height: 1.3;
+  }
+  .skills-table td {
+    vertical-align: top;
+    padding: 1pt 0;
+  }
+  .skill-cat {
+    width: 82pt;
+    padding-left: 2pt;
+    padding-right: 10pt;
+    white-space: nowrap;
+  }
+  .skill-items {
+    padding-left: 6pt;
+  }
+  .detail-list {
+    list-style: none;
+    padding-left: 11pt;
+    margin-top: 2pt;
+  }
+  .detail-list li {
+    position: relative;
+    font-size: 9pt;
+    line-height: 1.27;
+    margin-bottom: 1.8pt;
+  }
+  .detail-list li::before {
+    content: "\\25E6";
+    position: absolute;
+    left: -9pt;
+    top: 0;
+    font-size: 8pt;
+  }
+  .compact-bullets > li {
+    font-size: 9pt;
+    line-height: 1.28;
+    margin-bottom: 3pt;
+  }
+</style>
+</head>
+<body>
+  <header class="cv-header">
+    <div>${leftRows}</div>
+    <div class="cv-header-right">${rightRows}</div>
+  </header>
+  ${section("Education", educationHtml)}
+  ${section("Skills Summary", skillsHtml)}
+  ${section("Experience", experienceHtml)}
+  ${section("Projects", projectsHtml)}
+  ${section("Publications", publicationsHtml)}
+  ${section("Honors and Awards", awardsHtml)}
+  ${section("Volunteer Experience", volunteerHtml)}
+</body>
+</html>`
+}
+
+async function generateResumeData({ resume, selfDescription, jobDescription }) {
+    const prompt = `Extract and tailor the candidate's resume data into a structured JSON object matching this classic academic LaTeX resume template:
+- Header: name, email, phone, portfolio, github, linkedin
+- Education: institution, location, degree (with GPA if present), dates, courses
+- Skills Summary: categorized rows (e.g. Languages, Frameworks, Tools, Platforms, Soft Skills) prioritizing relevant skills from the job description
+- Experience: organization, location, role, dates, bullets (short bold title + concise impactful description)
+- Projects: title (with short focus tags in parentheses if helpful) + concise description mentioning tech stack and dates if known
+- Publications, Honors and Awards, Volunteer Experience (ONLY include if actually present in candidate info)
+
+IMPORTANT RULES:
+- Do NOT fabricate fake companies, schools, GPAs, emails, phone numbers, awards, or publications.
+- Leave optional fields empty string or empty array if not present in the source material.
+- Rewrite bullet descriptions naturally and concisely to highlight alignment with the target job description without sounding AI-generated.
+- Aim for a crisp 1-page (max 2-page) ATS-friendly resume.
+
+Candidate Resume:
+${resume || "Not provided directly"}
+
+Candidate Self Description:
+${selfDescription || "Not provided"}
+
+Target Job Description:
+${jobDescription}`
+
+    return await generateStructuredContent({ prompt, schema: resumeDataSchema })
+}
+
+async function generateResumePdf({ resume, selfDescription, jobDescription, cachedData = null }) {
+    const resumeData = cachedData || await generateResumeData({ resume, selfDescription, jobDescription })
+    const html = renderLatexStyleResumeHtml(resumeData)
+    const pdfBuffer = await generatePdfFromHtml(html)
+    return { pdfBuffer, resumeData }
+}
+
+module.exports = {
+    generateInterviewReport,
+    generateResumeData,
+    generateResumePdf,
+    evaluateCandidateAnswer,
+    sanitizeResumeHtml,
+    renderLatexStyleResumeHtml
+}

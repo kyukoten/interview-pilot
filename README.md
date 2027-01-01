@@ -1,4 +1,4 @@
-# InterviewPilot (CareerForge AI)
+# InterviewPilot
 
 [![CI](https://github.com/kyukoten/interview-pilot/actions/workflows/ci.yml/badge.svg)](https://github.com/kyukoten/interview-pilot/actions/workflows/ci.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933)
@@ -13,18 +13,22 @@ Full-stack AI interview preparation and ATS resume analytics platform built with
 ## Standout Features
 
 ### 1. Interactive Mock Interview Simulator & AI STAR Grader
-- Practice mode for technical and behavioral interview questions with a built-in stopwatch timer.
+- Practice mode for technical and behavioral interview questions with a stopwatch timer, **voice dictation** (Web Speech API), and **persisted practice history** in MongoDB.
 - STAR framework evaluation (**Situation**, **Task**, **Action**, **Result**) with a 0-100 score, strengths, targeted improvements, and a revised sample answer.
 
 ### 2. Deep ATS Resume Analytics & Keyword Matrix
 - Multi-factor breakdown across **Keyword Alignment**, **Technical Skills**, **Soft Skills & Impact**, and **Experience & Scope**.
 - Matched vs. missing keyword tags plus actionable resume-tailoring recommendations.
 
-### 3. In-Memory PDF Parsing & Tailored Resume Export
+### 3. In-Memory PDF Parsing & LaTeX-Style Tailored Resume Export
 - Streams uploaded PDFs (up to 5 MB, PDF MIME validated) in memory via `multer` and extracts text with `pdf-parse`.
-- Generates a tailored HTML resume and renders a downloadable PDF via headless Puppeteer with `try/finally` browser cleanup.
+- Renders a classic academic LaTeX-style A4 resume PDF from structured JSON via hardened headless Puppeteer (with system Chrome fallback) and caches structured resume data on the report (`?refresh=true` to regenerate).
 
-### 4. Authentication & Security Hardening
+### 4. Light / Dark Editorial Workspace & Report Management
+- Crisp paper-and-ink light theme and warm obsidian dark theme (`localStorage`-persisted, OS-preference default).
+- Split-screen auth, sidebar workspace with quick report switching and **owner-scoped report deletion**, and sticky tabbed report reader.
+
+### 5. Authentication & Security Hardening
 - Password hashing with `bcryptjs` (10 salt rounds) and JWT auth delivered via `httpOnly`, `SameSite=Lax` cookies (`Secure` in production).
 - Token revocation via a MongoDB blacklist collection with a 24-hour TTL index (`expireAfterSeconds: 86400`).
 - Owner-scoped queries (`_id` + `user`) on report reads and PDF exports to prevent IDOR.
@@ -37,7 +41,8 @@ Full-stack AI interview preparation and ATS resume analytics platform built with
 - **Backend:** Node.js, Express 5, Mongoose, Multer, `pdf-parse`, Puppeteer, Zod
 - **AI:** `@google/genai` with Zod-to-JSON-Schema structured outputs and model fallback order
 - **Database:** MongoDB Atlas
-- **CI:** GitHub Actions (`.github/workflows/ci.yml` — backend `node --check` + frontend `vite build`)
+- **Auth & Security:** `helmet`, `express-rate-limit`, `bcryptjs`, JWT in `httpOnly` cookies, MongoDB TTL token blacklist with unique index, owner-scoped IDOR checks, and HTML sanitization + blocked network/JS execution inside Puppeteer.
+- **CI:** GitHub Actions (`.github/workflows/ci.yml` — backend syntax check across all `.js` files + frontend `vite build`)
 
 ---
 
@@ -76,7 +81,7 @@ interview-pilot/
 
 ## API Overview
 
-- `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/logout`, `GET /api/auth/get-me`
+- `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/get-me`
 - `POST /api/interview/` (multipart PDF + JD/self-description), `GET /api/interview/`, `GET /api/interview/report/:interviewId`
 - `POST /api/interview/resume/pdf/:interviewReportId`, `POST /api/interview/evaluate-answer`
 
@@ -91,7 +96,7 @@ interview-pilot/
 
 ### 1. Clone
 ```bash
-git clone [https://github.com/kyukoten/interview-pilot.git](https://github.com/kyukoten/interview-pilot.git)
+git clone https://github.com/kyukoten/interview-pilot.git
 cd interview-pilot
 ```
 

@@ -40,10 +40,19 @@ export const getAllInterviewReports = async () => {
 }
 
 /**
+ * @description Service to delete an interview report owned by the logged in user.
+ */
+export const deleteInterviewReport = async (interviewId) => {
+    const response = await api.delete(`/api/interview/${interviewId}`)
+    return response.data
+}
+
+/**
  * @description Service to generate resume pdf based on user self description, resume content and job description.
  */
-export const generateResumePdf = async ({ interviewReportId }) => {
-    const response = await api.post(`/api/interview/resume/pdf/${interviewReportId}`, null, {
+export const generateResumePdf = async ({ interviewReportId, refresh = false }) => {
+    const query = refresh ? "?refresh=true" : ""
+    const response = await api.post(`/api/interview/resume/pdf/${interviewReportId}${query}`, null, {
         responseType: "blob"
     })
     return response.data
@@ -52,12 +61,23 @@ export const generateResumePdf = async ({ interviewReportId }) => {
 /**
  * @description Service to evaluate candidate's practice answer using AI STAR criteria.
  */
-export const evaluateAnswer = async ({ question, userAnswer, questionType, jobDescription }) => {
+export const evaluateAnswer = async ({
+    question,
+    userAnswer,
+    questionType,
+    jobDescription,
+    interviewReportId,
+    questionIndex,
+    durationSeconds
+}) => {
     const response = await api.post("/api/interview/evaluate-answer", {
         question,
         userAnswer,
         questionType,
-        jobDescription
+        jobDescription,
+        interviewReportId,
+        questionIndex,
+        durationSeconds
     })
     return response.data
 }

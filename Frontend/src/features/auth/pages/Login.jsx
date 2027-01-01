@@ -2,6 +2,17 @@ import React, { useState } from 'react'
 import { useNavigate, Link } from 'react-router'
 import "../auth.form.scss"
 import { useAuth } from '../hooks/useAuth'
+import ThemeToggle from '../../../components/ThemeToggle.jsx'
+
+const BrandLogo = ({ teal = false }) => (
+    <span className={`brand-mark ${teal ? 'brand-mark--teal' : ''}`} aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z" />
+            <path d="M2 17l10 5 10-5" />
+            <path d="M2 12l10 5 10-5" />
+        </svg>
+    </span>
+)
 
 const Login = () => {
     const { loading, handleLogin } = useAuth()
@@ -30,75 +41,109 @@ const Login = () => {
         return (
             <main className="auth-loading-screen">
                 <div className="spinner"></div>
-                <p>Verifying session...</p>
+                <p>Checking session...</p>
             </main>
         )
     }
 
     return (
-        <main>
-            <div className="form-container">
-                <div style={{ textAlign: 'center', marginBottom: '1.25rem' }}>
-                    <div style={{ fontSize: '2rem', marginBottom: '0.4rem' }}>🚀</div>
-                    <h1 style={{ fontSize: '1.8rem', margin: 0 }}>Welcome Back</h1>
-                    <p style={{ color: '#94a3b8', fontSize: '0.9rem', marginTop: '0.3rem' }}>
-                        Sign in to your CareerForge AI workspace
-                    </p>
+        <main className="auth-page">
+            <aside className="auth-page__showcase">
+                <div className="auth-page__brand">
+                    <BrandLogo teal />
+                    <span>InterviewPilot</span>
                 </div>
 
-                {error && (
-                    <div style={{
-                        background: 'rgba(239, 68, 68, 0.15)',
-                        border: '1px solid rgba(239, 68, 68, 0.4)',
-                        color: '#f87171',
-                        padding: '0.75rem',
-                        borderRadius: '8px',
-                        fontSize: '0.85rem',
-                        marginBottom: '1rem'
-                    }}>
-                        ⚠️ {error}
-                    </div>
-                )}
+                <div className="auth-page__pitch">
+                    <h2>Turn any job post into a <em>clear</em> interview plan.</h2>
+                    <p>Analyze ATS keywords against your resume, drill technical and behavioral questions with STAR feedback, and export a tailored PDF in seconds.</p>
 
-                <form onSubmit={handleSubmit}>
-                    <div className="input-group">
-                        <label htmlFor="email">Email Address</label>
-                        <input
-                            required
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            type="email"
-                            id="email"
-                            name='email'
-                            placeholder='e.g. aditya@example.com'
-                        />
+                    <div className="auth-page__preview-card">
+                        <div className="auth-page__preview-top">
+                            <div>
+                                <div className="auth-page__preview-role">Full-Stack Engineer (MERN)</div>
+                                <div className="auth-page__preview-sub">ATS matrix &bull; 10 questions &bull; 7-day plan</div>
+                            </div>
+                            <span className="auth-page__preview-score">84%</span>
+                        </div>
+                        <div className="auth-page__preview-tags">
+                            <span className="auth-page__preview-chip">✓ React</span>
+                            <span className="auth-page__preview-chip">✓ Node.js</span>
+                            <span className="auth-page__preview-chip">✓ MongoDB</span>
+                            <span className="auth-page__preview-chip">+ Redis</span>
+                            <span className="auth-page__preview-chip">+ Docker</span>
+                        </div>
                     </div>
-                    <div className="input-group">
-                        <label htmlFor="password">Password</label>
-                        <input
-                            required
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            type="password"
-                            id="password"
-                            name='password'
-                            placeholder='Enter your password'
-                        />
-                    </div>
-                    <button
-                        type="submit"
-                        disabled={submitting}
-                        className='button primary-button'
-                        style={{ width: '100%', marginTop: '0.5rem', opacity: submitting ? 0.7 : 1 }}
-                    >
-                        {submitting ? "Signing In..." : "Sign In to CareerForge"}
-                    </button>
-                </form>
+                </div>
 
-                <p style={{ textAlign: 'center', marginTop: '1.25rem', fontSize: '0.9rem' }}>
-                    Don't have an account? <Link to={"/register"} style={{ color: '#a78bfa', fontWeight: '600' }}>Register here</Link>
-                </p>
-            </div>
+                <div className="auth-page__showcase-foot">
+                    Built with React, Express, MongoDB &amp; Google Gemini
+                </div>
+            </aside>
+
+            <section className="auth-page__form-side">
+                <div className="auth-theme-slot">
+                    <ThemeToggle />
+                </div>
+                <div className="form-container">
+                    <div className="auth-mobile-brand">
+                        <BrandLogo />
+                        <span>InterviewPilot</span>
+                    </div>
+
+                    <div className="auth-header">
+                        <h1>Sign in</h1>
+                        <p>Enter your credentials to open your workspace.</p>
+                    </div>
+
+                    {error && (
+                        <div className="auth-error" role="alert">
+                            {error}
+                        </div>
+                    )}
+
+                    <form onSubmit={handleSubmit}>
+                        <div className="input-group">
+                            <label htmlFor="email">Email</label>
+                            <input
+                                required
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                                type="email"
+                                id="email"
+                                name='email'
+                                autoComplete='email'
+                                placeholder='you@example.com'
+                            />
+                        </div>
+                        <div className="input-group">
+                            <label htmlFor="password">Password</label>
+                            <input
+                                required
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                type="password"
+                                id="password"
+                                name='password'
+                                autoComplete='current-password'
+                                placeholder='Enter your password'
+                            />
+                        </div>
+                        <button
+                            type="submit"
+                            disabled={submitting}
+                            className='button primary-button'
+                            style={{ width: '100%', marginTop: '0.25rem', padding: '0.72rem' }}
+                        >
+                            {submitting ? "Signing in..." : "Sign in"}
+                        </button>
+                    </form>
+
+                    <p className="auth-footer">
+                        New to InterviewPilot? <Link to="/register">Create an account</Link>
+                    </p>
+                </div>
+            </section>
         </main>
     )
 }
