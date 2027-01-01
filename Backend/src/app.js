@@ -2,6 +2,7 @@ const express = require("express")
 const cookieParser = require("cookie-parser")
 const cors = require("cors")
 const helmet = require("helmet")
+const mongoose = require("mongoose")
 const multer = require("multer")
 
 const app = express()
@@ -20,6 +21,14 @@ app.use(cors({
 
 const authRouter = require("./routes/auth.routes")
 const interviewRouter = require("./routes/interview.routes")
+
+app.get("/api/health", (req, res) => {
+    const dbReady = mongoose.connection.readyState === 1
+    res.status(dbReady ? 200 : 503).json({
+        status: dbReady ? "ok" : "degraded",
+        db: dbReady ? "connected" : "disconnected"
+    })
+})
 
 app.use("/api/auth", authRouter)
 app.use("/api/interview", interviewRouter)

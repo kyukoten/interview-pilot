@@ -184,6 +184,14 @@ describe("InterviewPilot API integration tests", () => {
         server.close()
     })
 
+    test("health endpoint responds with JSON status", async () => {
+        const res = await httpReq(server, "GET", "/api/health")
+        // Without a live Mongo connection in unit tests, readyState is 0 (503 degraded)
+        assert.ok(res.status === 200 || res.status === 503)
+        assert.ok(res.json.status === "ok" || res.json.status === "degraded")
+        assert.ok(res.json.db === "connected" || res.json.db === "disconnected")
+    })
+
     test("security headers and JSON 404", async () => {
         const res = await httpReq(server, "GET", "/does-not-exist")
         assert.equal(res.status, 404)
