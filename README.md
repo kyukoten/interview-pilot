@@ -10,6 +10,21 @@ Full-stack AI interview preparation and ATS resume analytics platform built with
 
 ---
 
+## Preview
+
+| Light Theme | Dark Theme |
+| :---: | :---: |
+| ![InterviewPilot Light Theme](docs/screenshots/login-light.png) | ![InterviewPilot Dark Theme](docs/screenshots/login-dark.png) |
+
+<details>
+<summary><strong>Sample LaTeX-Style Resume PDF Output</strong></summary>
+
+![Sample Tailored Resume PDF](docs/screenshots/resume-latex-preview.png)
+
+</details>
+
+---
+
 ## Standout Features
 
 ### 1. Interactive Mock Interview Simulator & AI STAR Grader
@@ -81,9 +96,10 @@ interview-pilot/
 
 ## API Overview
 
+- `GET /api/health` (MongoDB readiness check)
 - `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/get-me`
-- `POST /api/interview/` (multipart PDF + JD/self-description), `GET /api/interview/`, `GET /api/interview/report/:interviewId`
-- `POST /api/interview/resume/pdf/:interviewReportId`, `POST /api/interview/evaluate-answer`
+- `POST /api/interview/` (multipart PDF + JD/self-description), `GET /api/interview/`, `GET /api/interview/report/:interviewId`, `DELETE /api/interview/:interviewId`
+- `POST /api/interview/resume/pdf/:interviewReportId` (`?refresh=true` to regenerate), `POST /api/interview/evaluate-answer`
 
 ---
 
@@ -116,6 +132,32 @@ cp .env.example .env
 npm run dev
 ```
 Open `http://localhost:5173` (set `VITE_API_URL` if your API runs on another host).
+
+---
+
+## Deploy Live (Render + Vercel)
+
+### 1. Backend on Render (Docker + Chromium)
+This repo includes [render.yaml](render.yaml) and [Backend/Dockerfile](Backend/Dockerfile) (with Chromium + Liberation Serif fonts pre-installed so **Resume PDF** export works out of the box).
+
+1. Go to [Render](https://render.com) → **New +** → **Blueprint** and connect `kyukoten/interview-pilot`.
+2. Fill in the required secret environment variables when prompted:
+   - `MONGODB_URI` — your MongoDB Atlas connection string
+   - `GEMINI_API_KEY` — your Google Gemini API key
+   - `FRONTEND_URL` — your deployed Vercel URL (e.g. `https://interview-pilot.vercel.app`, no trailing slash)
+3. `NODE_ENV=production`, `COOKIE_SAME_SITE=none`, `JWT_SECRET` (auto-generated), and `healthCheckPath: /api/health` are configured automatically.
+4. Once live, note your Render URL (e.g. `https://interview-pilot-api.onrender.com`). Verify `GET /api/health` returns `{ "status": "ok", "db": "connected" }`.
+
+### 2. Frontend on Vercel
+[Frontend/vercel.json](Frontend/vercel.json) is already configured for React Router SPA rewrites.
+
+1. Go to [Vercel](https://vercel.com) → **Add New Project** → import `kyukoten/interview-pilot`.
+2. Set **Root Directory** to `Frontend`.
+3. Add the environment variable:
+   - `VITE_API_URL` = your Render backend URL (no trailing slash)
+4. Click **Deploy**, then copy your final Vercel URL back into Render's `FRONTEND_URL` environment variable so CORS + cross-site cookies match.
+
+> **Important:** Make sure `FRONTEND_URL` on Render matches the exact Vercel URL (and both use HTTPS), because `COOKIE_SAME_SITE=none` requires `Secure` cookies over HTTPS.
 
 ---
 
