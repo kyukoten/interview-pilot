@@ -113,7 +113,7 @@ const Register = () => {
                                 id="username"
                                 name='username'
                                 autoComplete='username'
-                                placeholder='e.g. aditya_dev'
+                                placeholder='e.g. alex_dev'
                             />
                         </div>
                         <div className="input-group">

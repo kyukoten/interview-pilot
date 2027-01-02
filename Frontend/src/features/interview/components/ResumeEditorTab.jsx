@@ -222,9 +222,9 @@ const ResumeEditorTab = ({ interviewId, onDownloadPdf, downloadingPdf }) => {
                                 <label><span>Email</span><input value={draft.email} onChange={e => update(d => ({ ...d, email: e.target.value }))} /></label>
                                 <label><span>Mobile</span><input value={draft.phone} onChange={e => update(d => ({ ...d, phone: e.target.value }))} /></label>
                                 <label><span>Portfolio</span><input value={draft.portfolio} onChange={e => update(d => ({ ...d, portfolio: e.target.value }))} placeholder="yoursite.com" /></label>
-                                <label><span>GitHub username</span><input value={draft.github} onChange={e => update(d => ({ ...d, github: extractHandle(e.target.value, [ /^github\.com\//i ]) }))} placeholder="kyukoten" /></label>
-                                <label><span>LinkedIn username</span><input value={draft.linkedin} onChange={e => update(d => ({ ...d, linkedin: extractHandle(e.target.value, [ /^linkedin\.com\/in\//i, /^linkedin\.com\//i ]) }))} placeholder="your-handle" /></label>
-                                <label><span>LeetCode username</span><input value={draft.leetcode} onChange={e => update(d => ({ ...d, leetcode: extractHandle(e.target.value, [ /^leetcode\.com\/u\//i, /^leetcode\.com\//i ]) }))} placeholder="your-handle" /></label>
+                                <label><span>GitHub username</span><input value={draft.github} onChange={e => update(d => ({ ...d, github: extractHandle(e.target.value, [ /^github\.com\//i ]) }))} placeholder="your-username" /></label>
+                                <label><span>LinkedIn username</span><input value={draft.linkedin} onChange={e => update(d => ({ ...d, linkedin: extractHandle(e.target.value, [ /^linkedin\.com\/in\//i, /^linkedin\.com\//i ]) }))} placeholder="your-profile-slug" /></label>
+                                <label><span>LeetCode username</span><input value={draft.leetcode} onChange={e => update(d => ({ ...d, leetcode: extractHandle(e.target.value, [ /^leetcode\.com\/u\//i, /^leetcode\.com\//i ]) }))} placeholder="your-username" /></label>
                             </div>
                         )}
                     </div>
