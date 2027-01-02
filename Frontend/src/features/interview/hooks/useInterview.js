@@ -1,4 +1,11 @@
-import { getAllInterviewReports, generateInterviewReport, getInterviewReportById, deleteInterviewReport, generateResumePdf } from "../services/interview.api"
+import {
+    getAllInterviewReports,
+    generateInterviewReport,
+    getInterviewReportById,
+    deleteInterviewReport,
+    toggleRoadmapTask,
+    generateResumePdf
+} from "../services/interview.api"
 import { useCallback, useContext, useEffect } from "react"
 import { InterviewContext } from "../interviewContext"
 import { useParams } from "react-router"
@@ -103,6 +110,35 @@ export const useInterview = () => {
         })
     }, [ setReport ])
 
+    const toggleRoadmapItem = useCallback(async (id, taskKey, completed) => {
+        setReport(prev => {
+            if (!prev) return prev
+            const current = new Set(Array.isArray(prev.completedRoadmapTasks) ? prev.completedRoadmapTasks : [])
+            if (completed) current.add(taskKey)
+            else current.delete(taskKey)
+            return { ...prev, completedRoadmapTasks: [ ...current ] }
+        })
+
+        try {
+            const data = await toggleRoadmapTask({ interviewId: id, taskKey, completed })
+            if (Array.isArray(data?.completedRoadmapTasks)) {
+                setReport(prev => (prev && prev._id === id
+                    ? { ...prev, completedRoadmapTasks: data.completedRoadmapTasks }
+                    : prev))
+            }
+        } catch (err) {
+            // Revert optimistic toggle on error
+            setReport(prev => {
+                if (!prev) return prev
+                const current = new Set(Array.isArray(prev.completedRoadmapTasks) ? prev.completedRoadmapTasks : [])
+                if (completed) current.delete(taskKey)
+                else current.add(taskKey)
+                return { ...prev, completedRoadmapTasks: [ ...current ] }
+            })
+            throw err
+        }
+    }, [ setReport ])
+
     const getResumePdf = async (interviewReportId, { refresh = false } = {}) => {
         setDownloadingPdf(true)
         setPdfError("")
@@ -166,6 +202,7 @@ export const useInterview = () => {
         getReports,
         deleteReport,
         recordPracticeAttempt,
+        toggleRoadmapItem,
         getResumePdf
     }
 }

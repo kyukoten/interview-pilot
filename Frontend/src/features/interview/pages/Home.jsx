@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import "../style/home.scss"
 import { useInterview } from '../hooks/useInterview.js'
 import { useAuth } from '../../auth/hooks/useAuth.js'
@@ -18,25 +18,44 @@ const Home = () => {
     const [ selectedFile, setSelectedFile ] = useState(null)
     const [ isDragging, setIsDragging ] = useState(false)
     const [ validationError, setValidationError ] = useState("")
+    const [ pendingDelete, setPendingDelete ] = useState(null)
+    const [ deleting, setDeleting ] = useState(false)
     const resumeInputRef = useRef()
     const jdInputRef = useRef()
 
     const navigate = useNavigate()
+
+    useEffect(() => {
+        if (!pendingDelete) return
+        const onKeyDown = (e) => {
+            if (e.key === "Escape" && !deleting) {
+                setPendingDelete(null)
+            }
+        }
+        window.addEventListener("keydown", onKeyDown)
+        return () => window.removeEventListener("keydown", onKeyDown)
+    }, [ pendingDelete, deleting ])
 
     const onLogout = async () => {
         await handleLogout()
         navigate('/login')
     }
 
-    const onDeleteReport = async (e, id, title) => {
+    const onDeleteReport = (e, id, title) => {
         e.stopPropagation()
-        if (!window.confirm(`Delete "${title || 'this interview plan'}"? This cannot be undone.`)) {
-            return
-        }
+        setPendingDelete({ id, title: title || "this interview plan" })
+    }
+
+    const confirmDeleteReport = async () => {
+        if (!pendingDelete) return
+        setDeleting(true)
         try {
-            await deleteReport(id)
+            await deleteReport(pendingDelete.id)
+            setPendingDelete(null)
         } catch (err) {
             setValidationError(err.response?.data?.message || "Failed to delete interview plan.")
+        } finally {
+            setDeleting(false)
         }
     }
 
@@ -409,6 +428,41 @@ const Home = () => {
                     </a>
                 </footer>
             </main>
+
+            {pendingDelete && (
+                <div
+                    className='modal-backdrop'
+                    role='dialog'
+                    aria-modal='true'
+                    aria-labelledby='delete-modal-title'
+                    onClick={() => { if (!deleting) setPendingDelete(null) }}
+                >
+                    <div className='confirm-modal' onClick={e => e.stopPropagation()}>
+                        <h3 id='delete-modal-title'>Delete interview plan?</h3>
+                        <p>
+                            Are you sure you want to delete <strong>&ldquo;{pendingDelete.title}&rdquo;</strong>? This removes saved questions, practice scores, and resume drafts permanently.
+                        </p>
+                        <div className='confirm-modal__actions'>
+                            <button
+                                type='button'
+                                className='button secondary-button'
+                                onClick={() => setPendingDelete(null)}
+                                disabled={deleting}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type='button'
+                                className='button danger-button'
+                                onClick={confirmDeleteReport}
+                                disabled={deleting}
+                            >
+                                {deleting ? "Deleting…" : "Delete"}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     )
 }

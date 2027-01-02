@@ -119,20 +119,73 @@ async function getInterviewReportByIdController(req, res) {
  */
 async function getAllInterviewReportsController(req, res) {
     try {
-        const interviewReports = await interviewReportModel
+        const rawLimit = Number.parseInt(req.query?.limit, 10)
+        const rawPage = Number.parseInt(req.query?.page, 10)
+        const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 100) : 50
+        const page = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1
+        const skip = (page - 1) * limit
+
+        const query = interviewReportModel
             .find({ user: req.user.id })
             .sort({ createdAt: -1 })
-            .select("-resume -selfDescription -jobDescription -__v -technicalQuestions -behavioralQuestions -skillGaps -preparationPlan -cachedResumeData -practiceAttempts")
+            .select("-resume -selfDescription -jobDescription -__v -technicalQuestions -behavioralQuestions -skillGaps -preparationPlan -cachedResumeData -practiceAttempts -completedRoadmapTasks")
+
+        const interviewReports = typeof query.skip === "function"
+            ? await query.skip(skip).limit(limit)
+            : await query
 
         res.status(200).json({
             message: "Interview reports fetched successfully.",
-            interviewReports
+            interviewReports,
+            pagination: { page, limit }
         })
     } catch (err) {
         console.error("Error getting all interview reports:", err)
         res.status(500).json({
             message: err.message || "Failed to fetch interview reports."
         })
+    }
+}
+
+/**
+ * @description Controller to toggle completion state of a study roadmap task.
+ */
+async function toggleRoadmapTaskController(req, res) {
+    try {
+        const { interviewId } = req.params
+        const taskKey = typeof req.body?.taskKey === "string" ? req.body.taskKey.trim() : ""
+        const completed = Boolean(req.body?.completed)
+
+        if (!mongoose.Types.ObjectId.isValid(interviewId)) {
+            return res.status(400).json({ message: "Invalid interview report ID." })
+        }
+
+        if (!/^\d{1,3}-\d{1,3}$/.test(taskKey)) {
+            return res.status(400).json({ message: "Invalid roadmap task key." })
+        }
+
+        const report = await interviewReportModel.findOne({ _id: interviewId, user: req.user.id })
+        if (!report) {
+            return res.status(404).json({ message: "Interview report not found." })
+        }
+
+        const current = new Set(Array.isArray(report.completedRoadmapTasks) ? report.completedRoadmapTasks : [])
+        if (completed) {
+            current.add(taskKey)
+        } else {
+            current.delete(taskKey)
+        }
+
+        report.completedRoadmapTasks = [ ...current ]
+        await report.save()
+
+        res.status(200).json({
+            message: "Roadmap progress updated.",
+            completedRoadmapTasks: report.completedRoadmapTasks
+        })
+    } catch (err) {
+        console.error("Error updating roadmap task:", err)
+        res.status(500).json({ message: err.message || "Failed to update roadmap task." })
     }
 }
 
@@ -422,6 +475,7 @@ module.exports = {
     getInterviewReportByIdController,
     getAllInterviewReportsController,
     deleteInterviewReportController,
+    toggleRoadmapTaskController,
     generateResumePdfController,
     getResumeDraftController,
     generateResumeDraftController,

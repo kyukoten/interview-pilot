@@ -79,6 +79,7 @@ Module._load = function (request, parent, isMain) {
                     _id: makeId("bb", reports.length + 1),
                     createdAt: new Date().toISOString(),
                     practiceAttempts: [],
+                    completedRoadmapTasks: [],
                     cachedResumeData: null,
                     cachedResumeUpdatedAt: null,
                     ...doc
@@ -332,6 +333,34 @@ describe("InterviewPilot API integration tests", () => {
         const afterPdf = await httpReq(server, "POST", `/api/interview/resume/pdf/${reportIdA}`, { cookie: cookieA })
         assert.equal(afterPdf.status, 200)
         assert.equal(afterPdf.headers["x-resume-cache"], "HIT")
+    })
+
+    test("roadmap task toggle validates key, persists state, and blocks IDOR", async () => {
+        const badKey = await httpReq(server, "PATCH", `/api/interview/${reportIdA}/roadmap`, {
+            cookie: cookieA,
+            body: { taskKey: "bad!", completed: true }
+        })
+        assert.equal(badKey.status, 400)
+
+        const idor = await httpReq(server, "PATCH", `/api/interview/${reportIdA}/roadmap`, {
+            cookie: cookieB,
+            body: { taskKey: "1-0", completed: true }
+        })
+        assert.equal(idor.status, 404)
+
+        const check = await httpReq(server, "PATCH", `/api/interview/${reportIdA}/roadmap`, {
+            cookie: cookieA,
+            body: { taskKey: "1-0", completed: true }
+        })
+        assert.equal(check.status, 200)
+        assert.deepEqual(check.json.completedRoadmapTasks, [ "1-0" ])
+
+        const uncheck = await httpReq(server, "PATCH", `/api/interview/${reportIdA}/roadmap`, {
+            cookie: cookieA,
+            body: { taskKey: "1-0", completed: false }
+        })
+        assert.equal(uncheck.status, 200)
+        assert.deepEqual(uncheck.json.completedRoadmapTasks, [])
     })
 
     test("delete report enforces ownership and invalid ID check", async () => {

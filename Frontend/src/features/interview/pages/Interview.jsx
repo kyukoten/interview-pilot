@@ -3,6 +3,7 @@ import '../style/interview.scss'
 import { useInterview } from '../hooks/useInterview.js'
 import { evaluateAnswer } from '../services/interview.api.js'
 import ResumeEditorTab from '../components/ResumeEditorTab.jsx'
+import { buildReportMarkdown, downloadMarkdownFile } from '../utils/exportMarkdown.js'
 import { useNavigate, useParams } from 'react-router'
 import ThemeToggle from '../../../components/ThemeToggle.jsx'
 
@@ -450,26 +451,46 @@ const QuestionCard = ({
     )
 }
 
-const RoadMapDay = ({ day }) => (
+const RoadMapDay = ({ day, completedSet, onToggleTask }) => (
     <div className='roadmap-day'>
         <div className='roadmap-day__header'>
             <span className='roadmap-day__badge'>Day {day.day}</span>
             <h3 className='roadmap-day__focus'>{day.focus}</h3>
         </div>
         <ul className='roadmap-day__tasks'>
-            {(day.tasks || []).map((task, i) => (
-                <li key={i}>
-                    <span className='roadmap-day__bullet' />
-                    {task}
-                </li>
-            ))}
+            {(day.tasks || []).map((task, i) => {
+                const taskKey = `${day.day}-${i}`
+                const checked = completedSet.has(taskKey)
+                return (
+                    <li key={taskKey} className={checked ? 'roadmap-task--done' : ''}>
+                        <label className='roadmap-task'>
+                            <input
+                                type='checkbox'
+                                checked={checked}
+                                onChange={() => onToggleTask(taskKey, !checked)}
+                            />
+                            <span>{task}</span>
+                        </label>
+                    </li>
+                )
+            })}
         </ul>
     </div>
 )
 
 const Interview = () => {
     const [ activeNav, setActiveNav ] = useState('technical')
-    const { report, loadingReport, downloadingPdf, reportError, pdfError, getResumePdf, recordPracticeAttempt } = useInterview()
+    const [ exportedMsg, setExportedMsg ] = useState("")
+    const {
+        report,
+        loadingReport,
+        downloadingPdf,
+        reportError,
+        pdfError,
+        getResumePdf,
+        recordPracticeAttempt,
+        toggleRoadmapItem
+    } = useInterview()
     const { interviewId } = useParams()
     const navigate = useNavigate()
 
@@ -502,6 +523,10 @@ const Interview = () => {
     const preparationPlan = report.preparationPlan || []
     const skillGaps = report.skillGaps || []
     const practiceAttempts = Array.isArray(report.practiceAttempts) ? report.practiceAttempts : []
+    const completedTasksArr = Array.isArray(report.completedRoadmapTasks) ? report.completedRoadmapTasks : []
+    const completedTasksSet = new Set(completedTasksArr)
+    const totalRoadmapTasks = preparationPlan.reduce((sum, day) => sum + (day.tasks?.length || 0), 0)
+    const roadmapPct = totalRoadmapTasks > 0 ? Math.round((completedTasksArr.length / totalRoadmapTasks) * 100) : 0
     const totalQuestions = technicalQuestions.length + behavioralQuestions.length
     const avgPracticeScore = practiceAttempts.length > 0
         ? Math.round(practiceAttempts.reduce((sum, a) => sum + (a.evaluation?.score || 0), 0) / practiceAttempts.length)
@@ -528,6 +553,14 @@ const Interview = () => {
             "Use clear action verbs and quantify outcomes (e.g. 'Improved response time by 40% using Redis').",
             "Keep styling ATS-friendly by using clean linear hierarchy without complex multi-column tables."
         ]
+    }
+
+    const handleExportMarkdown = () => {
+        const md = buildReportMarkdown(report, atsData)
+        const slug = (report.title || "interview-plan").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
+        downloadMarkdownFile(`${slug || "interview-plan"}.md`, md)
+        setExportedMsg("Exported .md")
+        setTimeout(() => setExportedMsg(""), 2000)
     }
 
     const tabs = [
@@ -562,6 +595,14 @@ const Interview = () => {
 
                         <div className='report-topbar__actions'>
                             <ThemeToggle />
+                            <button
+                                type='button'
+                                onClick={handleExportMarkdown}
+                                className='button secondary-button topbar-export-btn'
+                                title='Download study guide as Markdown'
+                            >
+                                {exportedMsg || 'Export .md'}
+                            </button>
                             <span className={`report-topbar__score-pill ${scoreColor}`}>
                                 {report.matchScore}% match
                             </span>
@@ -771,11 +812,21 @@ const Interview = () => {
                         <>
                             <div className='section-intro'>
                                 <h2>Study roadmap</h2>
-                                <span>{preparationPlan.length}-day plan</span>
+                                <span>{completedTasksArr.length} / {totalRoadmapTasks} tasks done ({roadmapPct}%)</span>
+                            </div>
+                            <div className='roadmap-progress-strip'>
+                                <div className='sidebar-mini-bar'>
+                                    <div style={{ width: `${roadmapPct}%`, background: 'var(--success)' }} />
+                                </div>
                             </div>
                             <div className='roadmap-list'>
                                 {preparationPlan.map((day) => (
-                                    <RoadMapDay key={day.day} day={day} />
+                                    <RoadMapDay
+                                        key={day.day}
+                                        day={day}
+                                        completedSet={completedTasksSet}
+                                        onToggleTask={(taskKey, completed) => toggleRoadmapItem(interviewId, taskKey, completed)}
+                                    />
                                 ))}
                             </div>
                         </>

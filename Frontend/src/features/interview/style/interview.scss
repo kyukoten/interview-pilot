@@ -168,6 +168,48 @@
   }
 }
 
+.topbar-export-btn {
+  padding: 0.42rem 0.72rem;
+  font-size: 0.78rem;
+}
+
+.roadmap-progress-strip {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 0.65rem 0.9rem;
+}
+
+.roadmap-task {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  cursor: pointer;
+  width: 100%;
+
+  input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    margin-top: 3px;
+    padding: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  span {
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+    line-height: 1.5;
+    transition: color var(--transition-fast);
+  }
+}
+
+.roadmap-task--done span {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
 .pdf-btn-split {
   display: flex;
   align-items: stretch;

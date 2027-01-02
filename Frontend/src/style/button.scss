@@ -52,6 +52,15 @@
     }
   }
 
+  &.danger-button {
+    background: var(--danger);
+    color: #fff;
+
+    &:hover:not(:disabled) {
+      filter: brightness(0.92);
+    }
+  }
+
   &:disabled {
     opacity: 0.5;
     cursor: not-allowed;

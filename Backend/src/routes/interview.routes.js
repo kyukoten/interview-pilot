@@ -28,6 +28,13 @@ interviewRouter.get("/report/:interviewId", authMiddleware.authUser, interviewCo
 interviewRouter.get("/", authMiddleware.authUser, interviewController.getAllInterviewReportsController)
 
 /**
+ * @route PATCH /api/interview/:interviewId/roadmap
+ * @description Toggle completion status of a study roadmap task.
+ * @access Private
+ */
+interviewRouter.patch("/:interviewId/roadmap", authMiddleware.authUser, interviewController.toggleRoadmapTaskController)
+
+/**
  * @route DELETE /api/interview/:interviewId
  * @description Delete an interview report owned by the logged in user.
  * @access Private

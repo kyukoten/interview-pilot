@@ -142,6 +142,10 @@ const interviewReportSchema = new mongoose.Schema({
     behavioralQuestions: [ behavioralQuestionSchema ],
     skillGaps: [ skillGapSchema ],
     preparationPlan: [ preparationPlanSchema ],
+    completedRoadmapTasks: {
+        type: [ String ],
+        default: []
+    },
     practiceAttempts: [ practiceAttemptSchema ],
     cachedResumeData: {
         type: mongoose.Schema.Types.Mixed,

@@ -35,6 +35,17 @@ export const getAllInterviewReports = async () => {
 }
 
 /**
+ * @description Service to toggle a study roadmap task checkbox.
+ */
+export const toggleRoadmapTask = async ({ interviewId, taskKey, completed }) => {
+    const response = await api.patch(`/api/interview/${interviewId}/roadmap`, {
+        taskKey,
+        completed
+    })
+    return response.data
+}
+
+/**
  * @description Service to delete an interview report owned by the logged in user.
  */
 export const deleteInterviewReport = async (interviewId) => {
