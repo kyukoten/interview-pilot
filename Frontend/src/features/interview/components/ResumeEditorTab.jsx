@@ -2,15 +2,29 @@ import { useEffect, useState } from "react"
 import { getResumeDraft, generateResumeDraft, updateResumeDraft } from "../services/interview.api.js"
 import "./resume-editor.scss"
 
+const extractHandle = (raw, patterns = []) => {
+    let val = String(raw || "").trim()
+    if (!val) return ""
+    val = val.replace(/^https?:\/\/(www\.)?/i, "")
+    for (const p of patterns) val = val.replace(p, "")
+    val = val.replace(/^@/, "").replace(/^\/+|\/+$/g, "")
+    return val.split(/[/?#]/)[0] || ""
+}
+
+const isSoftSkillsCategory = (category) => /^soft\s*skills?$/i.test(String(category || "").trim())
+
 const normalizeDraft = (raw) => ({
     name: raw?.name || "",
     email: raw?.email || "",
     phone: raw?.phone || "",
     portfolio: raw?.portfolio || "",
-    github: raw?.github || "",
-    linkedin: raw?.linkedin || "",
+    github: extractHandle(raw?.github, [ /^github\.com\//i ]),
+    linkedin: extractHandle(raw?.linkedin, [ /^linkedin\.com\/in\//i, /^linkedin\.com\//i ]),
+    leetcode: extractHandle(raw?.leetcode, [ /^leetcode\.com\/u\//i, /^leetcode\.com\//i ]),
     education: Array.isArray(raw?.education) ? raw.education : [],
-    skillsSummary: Array.isArray(raw?.skillsSummary) ? raw.skillsSummary : [],
+    skillsSummary: Array.isArray(raw?.skillsSummary)
+        ? raw.skillsSummary.filter(s => !isSoftSkillsCategory(s?.category))
+        : [],
     experience: Array.isArray(raw?.experience)
         ? raw.experience.map(e => ({ ...e, bullets: Array.isArray(e?.bullets) ? e.bullets : [] }))
         : [],
@@ -208,8 +222,9 @@ const ResumeEditorTab = ({ interviewId, onDownloadPdf, downloadingPdf }) => {
                                 <label><span>Email</span><input value={draft.email} onChange={e => update(d => ({ ...d, email: e.target.value }))} /></label>
                                 <label><span>Mobile</span><input value={draft.phone} onChange={e => update(d => ({ ...d, phone: e.target.value }))} /></label>
                                 <label><span>Portfolio</span><input value={draft.portfolio} onChange={e => update(d => ({ ...d, portfolio: e.target.value }))} placeholder="yoursite.com" /></label>
-                                <label><span>GitHub</span><input value={draft.github} onChange={e => update(d => ({ ...d, github: e.target.value }))} placeholder="github.com/username" /></label>
-                                <label><span>LinkedIn</span><input value={draft.linkedin} onChange={e => update(d => ({ ...d, linkedin: e.target.value }))} placeholder="linkedin.com/in/username" /></label>
+                                <label><span>GitHub username</span><input value={draft.github} onChange={e => update(d => ({ ...d, github: extractHandle(e.target.value, [ /^github\.com\//i ]) }))} placeholder="kyukoten" /></label>
+                                <label><span>LinkedIn username</span><input value={draft.linkedin} onChange={e => update(d => ({ ...d, linkedin: extractHandle(e.target.value, [ /^linkedin\.com\/in\//i, /^linkedin\.com\//i ]) }))} placeholder="your-handle" /></label>
+                                <label><span>LeetCode username</span><input value={draft.leetcode} onChange={e => update(d => ({ ...d, leetcode: extractHandle(e.target.value, [ /^leetcode\.com\/u\//i, /^leetcode\.com\//i ]) }))} placeholder="your-handle" /></label>
                             </div>
                         )}
                     </div>
@@ -472,12 +487,13 @@ const ResumeEditorTab = ({ interviewId, onDownloadPdf, downloadingPdf }) => {
                             <div>
                                 <div className="lp-name">{draft.name || "Your Name"}</div>
                                 {draft.portfolio && <div>Portfolio: {stripProto(draft.portfolio)}</div>}
-                                {draft.github && <div>GitHub: {stripProto(draft.github)}</div>}
-                                {draft.linkedin && <div>LinkedIn: {stripProto(draft.linkedin)}</div>}
+                                {draft.github && <div>GitHub: github.com/{draft.github}</div>}
+                                {draft.linkedin && <div>LinkedIn: linkedin.com/in/{draft.linkedin}</div>}
                             </div>
                             <div className="lp-header-right">
                                 {draft.email && <div>Email: {draft.email}</div>}
                                 {draft.phone && <div>Mobile: {draft.phone}</div>}
+                                {draft.leetcode && <div>LeetCode: leetcode.com/u/{draft.leetcode}</div>}
                             </div>
                         </header>
 

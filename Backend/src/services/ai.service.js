@@ -254,8 +254,9 @@ const resumeDataSchema = z.object({
     email: z.string().optional().default("").describe("Email address if provided, else empty string"),
     phone: z.string().optional().default("").describe("Phone number if provided, else empty string"),
     portfolio: z.string().optional().default("").describe("Portfolio or personal website URL/label if provided, else empty string"),
-    github: z.string().optional().default("").describe("GitHub profile URL/handle if provided, else empty string"),
-    linkedin: z.string().optional().default("").describe("LinkedIn profile URL/handle if provided, else empty string"),
+    github: z.string().optional().default("").describe("GitHub username only (no full URL), if provided"),
+    linkedin: z.string().optional().default("").describe("LinkedIn username only (no full URL), if provided"),
+    leetcode: z.string().optional().default("").describe("LeetCode username only (no full URL), if provided"),
     education: z.array(z.object({
         institution: z.string(),
         location: z.string().optional().default(""),
@@ -264,8 +265,8 @@ const resumeDataSchema = z.object({
         courses: z.string().optional().default("").describe("Relevant coursework comma-separated if provided")
     })).default([]),
     skillsSummary: z.array(z.object({
-        category: z.string().describe("Skill category e.g. Languages, Frameworks, Tools, Platforms, Soft Skills"),
-        items: z.string().describe("Comma-separated list of skills")
+        category: z.string().describe("Technical skill category e.g. Languages, Frameworks, Tools, Platforms (do NOT include Soft Skills)"),
+        items: z.string().describe("Comma-separated list of technical skills")
     })).default([]),
     experience: z.array(z.object({
         organization: z.string(),
@@ -311,24 +312,41 @@ function normalizeUrl(raw, fallbackPrefix = "https://") {
     return `${fallbackPrefix}${trimmed.replace(/^\/+/, "")}`
 }
 
+function extractHandle(raw, domainPatterns = []) {
+    let val = String(raw || "").trim()
+    if (!val) return ""
+    val = val.replace(/^https?:\/\/(www\.)?/i, "")
+    for (const pattern of domainPatterns) {
+        val = val.replace(pattern, "")
+    }
+    val = val.replace(/^@/, "").replace(/^\/+|\/+$/g, "")
+    return val.split(/[/?#]/)[0] || ""
+}
+
+function isSoftSkillsCategory(category) {
+    return /^soft\s*skills?$/i.test(String(category || "").trim())
+}
+
 function renderLatexStyleResumeHtml(data) {
     const name = escapeHtml(data.name || "Candidate")
     const email = String(data.email || "").trim()
     const phone = String(data.phone || "").trim()
     const portfolio = String(data.portfolio || "").trim()
-    const github = String(data.github || "").trim()
-    const linkedin = String(data.linkedin || "").trim()
+    const githubHandle = extractHandle(data.github, [ /^github\.com\//i ])
+    const linkedinHandle = extractHandle(data.linkedin, [ /^linkedin\.com\/in\//i, /^linkedin\.com\//i ])
+    const leetcodeHandle = extractHandle(data.leetcode, [ /^leetcode\.com\/u\//i, /^leetcode\.com\//i ])
 
     const leftRows = [
         `<div class="candidate-name">${name}</div>`,
         portfolio ? `<div>Portfolio: <a href="${escapeHtml(normalizeUrl(portfolio))}">${escapeHtml(portfolio.replace(/^https?:\/\//i, ""))}</a></div>` : "",
-        github ? `<div>GitHub: <a href="${escapeHtml(normalizeUrl(github))}">${escapeHtml(github.replace(/^https?:\/\//i, ""))}</a></div>` : "",
-        linkedin ? `<div>LinkedIn: <a href="${escapeHtml(normalizeUrl(linkedin))}">${escapeHtml(linkedin.replace(/^https?:\/\//i, ""))}</a></div>` : ""
+        githubHandle ? `<div>GitHub: <a href="https://github.com/${escapeHtml(githubHandle)}">github.com/${escapeHtml(githubHandle)}</a></div>` : "",
+        linkedinHandle ? `<div>LinkedIn: <a href="https://www.linkedin.com/in/${escapeHtml(linkedinHandle)}">linkedin.com/in/${escapeHtml(linkedinHandle)}</a></div>` : ""
     ].filter(Boolean).join("")
 
     const rightRows = [
         email ? `<div>Email: <a href="${escapeHtml(normalizeUrl(email, "mailto:"))}">${escapeHtml(email)}</a></div>` : "",
-        phone ? `<div>Mobile: ${escapeHtml(phone)}</div>` : ""
+        phone ? `<div>Mobile: ${escapeHtml(phone)}</div>` : "",
+        leetcodeHandle ? `<div>LeetCode: <a href="https://leetcode.com/u/${escapeHtml(leetcodeHandle)}">leetcode.com/u/${escapeHtml(leetcodeHandle)}</a></div>` : ""
     ].filter(Boolean).join("")
 
     const section = (title, body) => body ? `
@@ -354,10 +372,11 @@ function renderLatexStyleResumeHtml(data) {
             `).join("")}
         </ul>` : ""
 
-    const skillsHtml = (data.skillsSummary || []).length ? `
+    const techSkills = (data.skillsSummary || []).filter(s => !isSoftSkillsCategory(s?.category))
+    const skillsHtml = techSkills.length ? `
         <table class="skills-table">
             <tbody>
-                ${data.skillsSummary.map(s => `
+                ${techSkills.map(s => `
                     <tr>
                         <td class="skill-cat">&bull;&nbsp;&nbsp;<strong>${escapeHtml(s.category)}:</strong></td>
                         <td class="skill-items">${escapeHtml(s.items)}</td>
@@ -576,9 +595,9 @@ function renderLatexStyleResumeHtml(data) {
 
 async function generateResumeData({ resume, selfDescription, jobDescription }) {
     const prompt = `Extract and tailor the candidate's resume data into a structured JSON object matching this classic academic LaTeX resume template:
-- Header: name, email, phone, portfolio, github, linkedin
+- Header: name, email, phone, portfolio, github (username only), linkedin (username only), leetcode (username only)
 - Education: institution, location, degree (with GPA if present), dates, courses
-- Skills Summary: categorized rows (e.g. Languages, Frameworks, Tools, Platforms, Soft Skills) prioritizing relevant skills from the job description
+- Skills Summary: categorized TECHNICAL rows only (e.g. Languages, Frameworks, Tools, Platforms) prioritizing relevant skills from the job description. Do NOT include a Soft Skills category.
 - Experience: organization, location, role, dates, bullets (short bold title + concise impactful description)
 - Projects: title (with short focus tags in parentheses if helpful) + concise description mentioning tech stack and dates if known
 - Publications, Honors and Awards, Volunteer Experience (ONLY include if actually present in candidate info)
