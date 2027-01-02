@@ -470,12 +470,49 @@ async function updateResumeDraftController(req, res) {
     }
 }
 
+/**
+ * @description Controller to remove a saved mock practice attempt for a question.
+ */
+async function deletePracticeAttemptController(req, res) {
+    try {
+        const { interviewId, questionType, questionIndex } = req.params
+        const parsedIndex = Number.parseInt(questionIndex, 10)
+
+        if (!mongoose.Types.ObjectId.isValid(interviewId)) {
+            return res.status(400).json({ message: "Invalid interview report ID." })
+        }
+
+        if ((questionType !== "technical" && questionType !== "behavioral") || !Number.isInteger(parsedIndex) || parsedIndex < 0) {
+            return res.status(400).json({ message: "Invalid question reference." })
+        }
+
+        const report = await interviewReportModel.findOne({ _id: interviewId, user: req.user.id })
+        if (!report) {
+            return res.status(404).json({ message: "Interview report not found." })
+        }
+
+        report.practiceAttempts = (Array.isArray(report.practiceAttempts) ? report.practiceAttempts : []).filter(
+            a => !(a.questionType === questionType && a.questionIndex === parsedIndex)
+        )
+        await report.save()
+
+        res.status(200).json({
+            message: "Practice attempt cleared.",
+            practiceAttempts: report.practiceAttempts
+        })
+    } catch (err) {
+        console.error("Error deleting practice attempt:", err)
+        res.status(500).json({ message: err.message || "Failed to clear practice attempt." })
+    }
+}
+
 module.exports = {
     generateInterViewReportController,
     getInterviewReportByIdController,
     getAllInterviewReportsController,
     deleteInterviewReportController,
     toggleRoadmapTaskController,
+    deletePracticeAttemptController,
     generateResumePdfController,
     getResumeDraftController,
     generateResumeDraftController,

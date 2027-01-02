@@ -3,6 +3,7 @@ import {
     generateInterviewReport,
     getInterviewReportById,
     deleteInterviewReport,
+    deletePracticeAttempt,
     toggleRoadmapTask,
     generateResumePdf
 } from "../services/interview.api"
@@ -110,6 +111,22 @@ export const useInterview = () => {
         })
     }, [ setReport ])
 
+    const removePracticeAttempt = useCallback(async (id, questionType, questionIndex) => {
+        setReport(prev => {
+            if (!prev) return prev
+            const filtered = (Array.isArray(prev.practiceAttempts) ? prev.practiceAttempts : []).filter(
+                a => !(a.questionType === questionType && a.questionIndex === questionIndex)
+            )
+            return { ...prev, practiceAttempts: filtered }
+        })
+
+        try {
+            await deletePracticeAttempt({ interviewId: id, questionType, questionIndex })
+        } catch (err) {
+            console.error("Failed to clear saved practice attempt:", err)
+        }
+    }, [ setReport ])
+
     const toggleRoadmapItem = useCallback(async (id, taskKey, completed) => {
         setReport(prev => {
             if (!prev) return prev
@@ -202,6 +219,7 @@ export const useInterview = () => {
         getReports,
         deleteReport,
         recordPracticeAttempt,
+        removePracticeAttempt,
         toggleRoadmapItem,
         getResumePdf
     }

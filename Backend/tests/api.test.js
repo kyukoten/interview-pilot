@@ -290,6 +290,13 @@ describe("InterviewPilot API integration tests", () => {
         const fetched = await httpReq(server, "GET", `/api/interview/report/${reportIdA}`, { cookie: cookieA })
         assert.equal(fetched.json.interviewReport.practiceAttempts.length, 1)
         assert.equal(fetched.json.interviewReport.practiceAttempts[0].durationSeconds, 45)
+
+        const idorClear = await httpReq(server, "DELETE", `/api/interview/${reportIdA}/practice/technical/0`, { cookie: cookieB })
+        assert.equal(idorClear.status, 404)
+
+        const cleared = await httpReq(server, "DELETE", `/api/interview/${reportIdA}/practice/technical/0`, { cookie: cookieA })
+        assert.equal(cleared.status, 200)
+        assert.equal(cleared.json.practiceAttempts.length, 0)
     })
 
     test("resume PDF caches generated data and respects ?refresh=true", async () => {

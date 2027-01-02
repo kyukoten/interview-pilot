@@ -35,6 +35,13 @@ interviewRouter.get("/", authMiddleware.authUser, interviewController.getAllInte
 interviewRouter.patch("/:interviewId/roadmap", authMiddleware.authUser, interviewController.toggleRoadmapTaskController)
 
 /**
+ * @route DELETE /api/interview/:interviewId/practice/:questionType/:questionIndex
+ * @description Clear a saved mock practice attempt for a question.
+ * @access Private
+ */
+interviewRouter.delete("/:interviewId/practice/:questionType/:questionIndex", authMiddleware.authUser, interviewController.deletePracticeAttemptController)
+
+/**
  * @route DELETE /api/interview/:interviewId
  * @description Delete an interview report owned by the logged in user.
  * @access Private

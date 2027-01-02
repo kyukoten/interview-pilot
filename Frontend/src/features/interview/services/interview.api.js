@@ -35,6 +35,14 @@ export const getAllInterviewReports = async () => {
 }
 
 /**
+ * @description Service to clear a saved mock practice attempt for a question.
+ */
+export const deletePracticeAttempt = async ({ interviewId, questionType, questionIndex }) => {
+    const response = await api.delete(`/api/interview/${interviewId}/practice/${questionType}/${questionIndex}`)
+    return response.data
+}
+
+/**
  * @description Service to toggle a study roadmap task checkbox.
  */
 export const toggleRoadmapTask = async ({ interviewId, taskKey, completed }) => {

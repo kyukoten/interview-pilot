@@ -14,7 +14,8 @@ const QuestionCard = ({
     jobDescription = "",
     interviewReportId = "",
     savedAttempt = null,
-    onAttemptSaved
+    onAttemptSaved,
+    onAttemptCleared
 }) => {
     const [ open, setOpen ] = useState(index === 0)
     const [ activeTab, setActiveTab ] = useState('practice')
@@ -155,6 +156,9 @@ const QuestionCard = ({
         setTimerSeconds(0)
         setTimerRunning(false)
         setError("")
+        if (savedAttempt && onAttemptCleared) {
+            onAttemptCleared()
+        }
     }
 
     const formatTime = (secs) => {
@@ -489,6 +493,7 @@ const Interview = () => {
         pdfError,
         getResumePdf,
         recordPracticeAttempt,
+        removePracticeAttempt,
         toggleRoadmapItem
     } = useInterview()
     const { interviewId } = useParams()
@@ -675,6 +680,7 @@ const Interview = () => {
                                         interviewReportId={interviewId}
                                         savedAttempt={getAttempt("technical", i)}
                                         onAttemptSaved={recordPracticeAttempt}
+                                        onAttemptCleared={() => removePracticeAttempt(interviewId, "technical", i)}
                                     />
                                 ))}
                             </div>
@@ -698,6 +704,7 @@ const Interview = () => {
                                         interviewReportId={interviewId}
                                         savedAttempt={getAttempt("behavioral", i)}
                                         onAttemptSaved={recordPracticeAttempt}
+                                        onAttemptCleared={() => removePracticeAttempt(interviewId, "behavioral", i)}
                                     />
                                 ))}
                             </div>
