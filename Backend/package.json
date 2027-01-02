@@ -4,7 +4,7 @@
     "description": "",
     "main": "server.js",
     "scripts": {
-        "test": "node scripts/check-syntax.js && node --test tests/api.test.js",
+        "test": "node scripts/check-syntax.js && node --test tests/api.test.js tests/browser-pool.test.js",
         "dev": "npx nodemon server.js",
         "start": "node server.js"
     },

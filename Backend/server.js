@@ -19,15 +19,26 @@ if (!process.env.GEMINI_API_KEY && !process.env.GOOGLE_GENAI_API_KEY) {
 
 const app = require("./src/app")
 const connectToDB = require("./src/config/database")
+const { closeSharedBrowser } = require("./src/services/ai.service")
 
 const PORT = process.env.PORT || 3000
 
 async function startServer() {
     try {
         await connectToDB()
-        app.listen(PORT, () => {
+        const server = app.listen(PORT, () => {
             console.log(`Server is running on port ${PORT}`)
         })
+
+        const shutdown = async (signal) => {
+            console.log(`Received ${signal}, shutting down gracefully...`)
+            await closeSharedBrowser()
+            server.close(() => process.exit(0))
+            setTimeout(() => process.exit(0), 5000).unref()
+        }
+
+        process.once("SIGINT", () => shutdown("SIGINT"))
+        process.once("SIGTERM", () => shutdown("SIGTERM"))
     } catch (err) {
         console.error("Failed to start server:", err.message || err)
         process.exit(1)

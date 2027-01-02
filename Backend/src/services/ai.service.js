@@ -220,11 +220,93 @@ async function launchBrowser() {
     }
 }
 
+const MAX_RENDERS_BEFORE_RECYCLE = 25
+const BROWSER_IDLE_CLOSE_MS = 2 * 60 * 1000
+
+let sharedBrowserPromise = null
+let browserRenderCount = 0
+let activePdfPages = 0
+let idleCloseTimer = null
+
+function clearIdleTimer() {
+    if (idleCloseTimer) {
+        clearTimeout(idleCloseTimer)
+        idleCloseTimer = null
+    }
+}
+
+async function closeSharedBrowser() {
+    clearIdleTimer()
+    const promise = sharedBrowserPromise
+    sharedBrowserPromise = null
+    browserRenderCount = 0
+    if (!promise) return
+    try {
+        const browser = await promise
+        if (browser && browser.isConnected()) {
+            await browser.close()
+        }
+    } catch {
+        // ignore close errors during shutdown/recycle
+    }
+}
+
+function scheduleIdleClose() {
+    clearIdleTimer()
+    if (activePdfPages > 0) return
+    idleCloseTimer = setTimeout(() => {
+        if (activePdfPages === 0) {
+            closeSharedBrowser()
+        }
+    }, BROWSER_IDLE_CLOSE_MS)
+    if (typeof idleCloseTimer.unref === "function") {
+        idleCloseTimer.unref()
+    }
+}
+
+async function getSharedBrowser() {
+    clearIdleTimer()
+
+    if (sharedBrowserPromise) {
+        try {
+            const existing = await sharedBrowserPromise
+            if (existing && existing.isConnected()) {
+                return existing
+            }
+        } catch {
+            // fall through and relaunch
+        }
+        sharedBrowserPromise = null
+        browserRenderCount = 0
+    }
+
+    const launchPromise = launchBrowser().then((browser) => {
+        browser.on("disconnected", () => {
+            if (sharedBrowserPromise === launchPromise) {
+                sharedBrowserPromise = null
+                browserRenderCount = 0
+                clearIdleTimer()
+            }
+        })
+        return browser
+    }).catch((err) => {
+        if (sharedBrowserPromise === launchPromise) {
+            sharedBrowserPromise = null
+        }
+        throw err
+    })
+
+    sharedBrowserPromise = launchPromise
+    return await sharedBrowserPromise
+}
+
 async function generatePdfFromHtml(htmlContent) {
     const safeHtml = sanitizeResumeHtml(htmlContent)
-    const browser = await launchBrowser()
+    activePdfPages += 1
+    let page = null
     try {
-        const page = await browser.newPage()
+        const browser = await getSharedBrowser()
+        page = await browser.newPage()
         await page.setJavaScriptEnabled(false)
         await page.setRequestInterception(true)
         page.on("request", (req) => {
@@ -237,6 +319,7 @@ async function generatePdfFromHtml(htmlContent) {
         })
 
         await page.setContent(safeHtml, { waitUntil: "domcontentloaded", timeout: 15000 })
+        browserRenderCount += 1
         return await page.pdf({
             format: "A4",
             margin: {
@@ -247,7 +330,17 @@ async function generatePdfFromHtml(htmlContent) {
             }
         })
     } finally {
-        await browser.close()
+        if (page) {
+            try { await page.close() } catch { /* ignore */ }
+        }
+        activePdfPages = Math.max(0, activePdfPages - 1)
+        if (activePdfPages === 0) {
+            if (browserRenderCount >= MAX_RENDERS_BEFORE_RECYCLE) {
+                closeSharedBrowser()
+            } else {
+                scheduleIdleClose()
+            }
+        }
     }
 }
 
@@ -636,5 +729,6 @@ module.exports = {
     evaluateCandidateAnswer,
     sanitizeResumeHtml,
     renderLatexStyleResumeHtml,
-    resumeDataSchema
+    resumeDataSchema,
+    closeSharedBrowser
 }
