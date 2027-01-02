@@ -111,7 +111,8 @@ const practiceAttemptSchema = new mongoose.Schema({
         },
         strengths: [ { type: String } ],
         improvements: [ { type: String } ],
-        improvedAnswer: { type: String }
+        improvedAnswer: { type: String },
+        followUpQuestions: [ { type: String } ]
     },
     practicedAt: {
         type: Date,

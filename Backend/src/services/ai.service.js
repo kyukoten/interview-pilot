@@ -135,7 +135,8 @@ const answerEvaluationSchema = z.object({
     }).describe("STAR framework compliance check"),
     strengths: z.array(z.string()).describe("2-3 specific things the candidate did very well"),
     improvements: z.array(z.string()).describe("2-3 specific suggestions to make this answer significantly stronger"),
-    improvedAnswer: z.string().describe("An exemplary, polished model answer following STAR and industry best practices")
+    improvedAnswer: z.string().describe("An exemplary, polished model answer following STAR and industry best practices"),
+    followUpQuestions: z.array(z.string()).default([]).describe("1-2 realistic interviewer follow-up questions probing specifics or gaps from the candidate's answer")
 })
 
 async function generateInterviewReport({ resume, selfDescription, jobDescription }) {
@@ -174,7 +175,8 @@ Evaluate this response objectively:
 1. Score from 0 to 100 based on depth, accuracy, clarity, and impact.
 2. Evaluate adherence to the STAR framework (Situation, Task, Action, Result).
 3. Identify top strengths and critical missed points/weaknesses.
-4. Provide a refined, world-class version of the answer that the candidate can study and learn from.`
+4. Provide a refined, world-class version of the answer that the candidate can study and learn from.
+5. Ask 1-2 sharp, realistic interviewer follow-up questions that probe specifics, trade-offs, or gaps in what the candidate actually wrote.`
 
     return await generateStructuredContent({ prompt, schema: answerEvaluationSchema })
 }

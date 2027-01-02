@@ -7,6 +7,86 @@ import { buildReportMarkdown, downloadMarkdownFile } from '../utils/exportMarkdo
 import { useNavigate, useParams } from 'react-router'
 import ThemeToggle from '../../../components/ThemeToggle.jsx'
 
+const FollowUpItem = ({ question, questionType, jobDescription }) => {
+    const [ open, setOpen ] = useState(false)
+    const [ answer, setAnswer ] = useState("")
+    const [ grading, setGrading ] = useState(false)
+    const [ result, setResult ] = useState(null)
+    const [ err, setErr ] = useState("")
+
+    const handleGrade = async () => {
+        if (!answer.trim()) {
+            setErr("Write a quick reply to this follow-up first.")
+            return
+        }
+        setErr("")
+        setGrading(true)
+        try {
+            const data = await evaluateAnswer({
+                question,
+                userAnswer: answer,
+                questionType,
+                jobDescription
+            })
+            setResult(data.evaluation)
+        } catch (e) {
+            setErr(e.response?.data?.message || e.message || "Failed to grade follow-up.")
+        } finally {
+            setGrading(false)
+        }
+    }
+
+    return (
+        <div className='followup-item'>
+            <div className='followup-item__row'>
+                <p className='followup-item__q'>{question}</p>
+                <button
+                    type='button'
+                    className='followup-item__btn'
+                    onClick={() => setOpen(o => !o)}
+                >
+                    {open ? 'Hide' : (result ? `Score: ${result.score}%` : 'Answer')}
+                </button>
+            </div>
+            {open && (
+                <div className='followup-item__body'>
+                    <textarea
+                        rows={2}
+                        value={answer}
+                        onChange={(e) => setAnswer(e.target.value)}
+                        placeholder='Draft a brief follow-up reply…'
+                        disabled={grading}
+                        maxLength={10000}
+                    />
+                    {err && <p className='practice-box__error' role='alert'>{err}</p>}
+                    <div className='followup-item__actions'>
+                        <button
+                            type='button'
+                            className='button accent-button'
+                            style={{ padding: '0.35rem 0.8rem', fontSize: '0.76rem' }}
+                            onClick={handleGrade}
+                            disabled={grading}
+                        >
+                            {grading ? 'Grading…' : (result ? 'Re-grade' : 'Grade follow-up')}
+                        </button>
+                    </div>
+                    {result && (
+                        <div className='followup-item__result'>
+                            <span className={`q-card__practiced-badge ${
+                                result.score >= 80 ? 'score--high' :
+                                result.score >= 60 ? 'score--mid' : 'score--low'
+                            }`}>
+                                {result.score}/100
+                            </span>
+                            <p>{result.feedback}</p>
+                        </div>
+                    )}
+                </div>
+            )}
+        </div>
+    )
+}
+
 const QuestionCard = ({
     item,
     index,
@@ -443,6 +523,22 @@ const QuestionCard = ({
                                         <div className='evaluation-card__improved'>
                                             <h4>Polished version</h4>
                                             <p>{evaluation.improvedAnswer}</p>
+                                        </div>
+                                    )}
+
+                                    {evaluation.followUpQuestions?.length > 0 && (
+                                        <div className='followup-box'>
+                                            <span className='evaluation-card__label'>Interviewer follow-ups</span>
+                                            <div className='followup-box__list'>
+                                                {evaluation.followUpQuestions.slice(0, 2).map((fq, idx) => (
+                                                    <FollowUpItem
+                                                        key={idx}
+                                                        question={fq}
+                                                        questionType={questionType}
+                                                        jobDescription={jobDescription}
+                                                    />
+                                                ))}
+                                            </div>
                                         </div>
                                     )}
                                 </div>

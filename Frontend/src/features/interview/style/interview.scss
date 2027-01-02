@@ -779,6 +779,97 @@
   }
 }
 
+.followup-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+}
+
+.followup-item {
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 0.7rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+
+  &__row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  &__q {
+    margin: 0;
+    font-size: 0.86rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    line-height: 1.45;
+  }
+
+  &__btn {
+    background: var(--bg-surface);
+    color: var(--accent);
+    border: 1px solid var(--accent-border);
+    border-radius: var(--radius-xs);
+    padding: 0.22rem 0.6rem;
+    font-family: inherit;
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+    white-space: nowrap;
+
+    &:hover {
+      background: var(--accent-soft);
+    }
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding-top: 0.45rem;
+    border-top: 1px solid var(--border-color);
+
+    textarea {
+      background: var(--bg-surface);
+      font-size: 0.84rem;
+      resize: vertical;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  &__result {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    padding: 0.55rem 0.7rem;
+    border-radius: var(--radius-xs);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+
+    p {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+  }
+}
+
 /* ── ATS Analytics ── */
 .ats-section {
   display: flex;

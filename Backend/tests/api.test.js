@@ -165,7 +165,8 @@ Module._load = function (request, parent, isMain) {
                 starChecklist: { situation: true, task: true, action: true, result: true },
                 strengths: [ "Quantified impact" ],
                 improvements: [ "Mention trade-offs" ],
-                improvedAnswer: "Polished answer..."
+                improvedAnswer: "Polished answer...",
+                followUpQuestions: [ "How would you handle cache invalidation?" ]
             })
         }
     }
@@ -286,6 +287,7 @@ describe("InterviewPilot API integration tests", () => {
         })
         assert.equal(graded.status, 200)
         assert.equal(graded.json.savedAttempt.evaluation.score, 88)
+        assert.equal(graded.json.savedAttempt.evaluation.followUpQuestions.length, 1)
 
         const fetched = await httpReq(server, "GET", `/api/interview/report/${reportIdA}`, { cookie: cookieA })
         assert.equal(fetched.json.interviewReport.practiceAttempts.length, 1)
