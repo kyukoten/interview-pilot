@@ -27,9 +27,10 @@ jobs:
           npm ci
           npm test
 
-      - name: Lint and build Frontend
+      - name: Lint, test, and build Frontend
         working-directory: Frontend
         run: |
           npm ci
           npm run lint
+          npm test
           npm run build
