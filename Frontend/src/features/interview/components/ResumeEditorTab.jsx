@@ -155,7 +155,7 @@ const ResumeEditorTab = ({ interviewId, onDownloadPdf, downloadingPdf }) => {
         return (
             <div className="re-empty">
                 <h2>Create an editable resume draft</h2>
-                <p>Extract your details into the Anubhav Singh LaTeX template, edit any field or bullet live, and export a crisp PDF without re-running AI.</p>
+                <p>Extract your details into a classic academic LaTeX template, edit any field or bullet live, and export a crisp PDF without re-running AI.</p>
                 {error && <p className="re-error" role="alert">{error}</p>}
                 <button
                     type="button"
