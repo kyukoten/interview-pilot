@@ -297,4 +297,28 @@ describe("InterviewPilot API integration tests", () => {
         const after = await httpReq(server, "GET", "/api/auth/get-me", { cookie: cookieA })
         assert.equal(after.status, 401)
     })
+
+    test("Bearer Authorization header works for cross-origin / Incognito clients", async () => {
+        const loginRes = await httpReq(server, "POST", "/api/auth/login", {
+            body: { email: "bob@example.com", password: "password123" }
+        })
+        assert.equal(loginRes.status, 200)
+        assert.ok(loginRes.json.token)
+
+        const me = await httpReq(server, "GET", "/api/auth/get-me", {
+            headers: { Authorization: `Bearer ${loginRes.json.token}` }
+        })
+        assert.equal(me.status, 200)
+        assert.equal(me.json.user.username, "bob")
+
+        const out = await httpReq(server, "POST", "/api/auth/logout", {
+            headers: { Authorization: `Bearer ${loginRes.json.token}` }
+        })
+        assert.equal(out.status, 200)
+
+        const revoked = await httpReq(server, "GET", "/api/auth/get-me", {
+            headers: { Authorization: `Bearer ${loginRes.json.token}` }
+        })
+        assert.equal(revoked.status, 401)
+    })
 })

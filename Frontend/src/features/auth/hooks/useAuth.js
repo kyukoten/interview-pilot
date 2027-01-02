@@ -1,6 +1,7 @@
 import { useContext } from "react"
 import { AuthContext } from "../authContext"
 import { login, register, logout } from "../services/auth.api"
+import { setStoredToken, clearStoredToken } from "../../../lib/api"
 
 export const useAuth = () => {
     const { user, setUser, loading } = useContext(AuthContext)
@@ -9,6 +10,7 @@ export const useAuth = () => {
         try {
             const data = await login({ email, password })
             if (data?.user) {
+                if (data.token) setStoredToken(data.token)
                 setUser(data.user)
                 return { success: true }
             }
@@ -23,6 +25,7 @@ export const useAuth = () => {
         try {
             const data = await register({ username, email, password })
             if (data?.user) {
+                if (data.token) setStoredToken(data.token)
                 setUser(data.user)
                 return { success: true }
             }
@@ -39,6 +42,7 @@ export const useAuth = () => {
         } catch (err) {
             console.error("Logout error:", err)
         } finally {
+            clearStoredToken()
             setUser(null)
         }
     }

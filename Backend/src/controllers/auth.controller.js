@@ -2,6 +2,7 @@ const userModel = require("../models/user.model")
 const bcrypt = require("bcryptjs")
 const jwt = require("jsonwebtoken")
 const tokenBlacklistModel = require("../models/blacklist.model")
+const { extractToken } = require("../middlewares/auth.middleware")
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -68,6 +69,7 @@ async function registerUserController(req, res) {
     res.cookie("token", token, getCookieOptions())
     res.status(201).json({
         message: "User registered successfully",
+        token,
         user: { id: user._id, username: user.username, email: user.email }
     })
 }
@@ -100,12 +102,13 @@ async function loginUserController(req, res) {
     res.cookie("token", token, getCookieOptions())
     res.status(200).json({
         message: "User logged in successfully.",
+        token,
         user: { id: user._id, username: user.username, email: user.email }
     })
 }
 
 async function logoutUserController(req, res) {
-    const token = req.cookies?.token
+    const token = extractToken(req)
     if (token) {
         try {
             jwt.verify(token, process.env.JWT_SECRET)

@@ -1,6 +1,7 @@
 services:
   - type: web
     name: interview-pilot-api
+    plan: free
     runtime: docker
     rootDir: Backend
     dockerfilePath: ./Dockerfile

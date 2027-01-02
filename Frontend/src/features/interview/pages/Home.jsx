@@ -233,105 +233,108 @@ const Home = () => {
                     </div>
                 )}
 
-                {/* Step 01: Job Description */}
-                <section className='step-card'>
-                    <div className='step-card__head'>
-                        <div className='step-card__title-row'>
-                            <span className='step-card__num'>01</span>
-                            <h2>Target job description</h2>
+                {/* Two-Column Builder Grid (fits 100% zoom cleanly) */}
+                <div className='builder-grid'>
+                    {/* Step 01: Job Description */}
+                    <section className='step-card'>
+                        <div className='step-card__head'>
+                            <div className='step-card__title-row'>
+                                <span className='step-card__num'>01</span>
+                                <h2>Target job description</h2>
+                            </div>
+                            <span className='step-card__meta'>{jobDescription.length} / 5000</span>
                         </div>
-                        <span className='step-card__meta'>{jobDescription.length} / 5000</span>
-                    </div>
-                    <textarea
-                        ref={jdInputRef}
-                        value={jobDescription}
-                        onChange={(e) => {
-                            setJobDescription(e.target.value)
-                            if (validationError) setValidationError("")
-                        }}
-                        className='step-card__textarea'
-                        placeholder={`Paste the role responsibilities and requirements here…\n\ne.g. 'Full-Stack Software Engineer — React, Node.js, MongoDB, Redis caching, Docker, AWS...'`}
-                        maxLength={5000}
-                    />
-                </section>
+                        <textarea
+                            ref={jdInputRef}
+                            value={jobDescription}
+                            onChange={(e) => {
+                                setJobDescription(e.target.value)
+                                if (validationError) setValidationError("")
+                            }}
+                            className='step-card__textarea'
+                            placeholder={`Paste the role responsibilities and requirements here…\n\ne.g. 'Full-Stack Software Engineer — React, Node.js, MongoDB, Redis caching, Docker, AWS...'`}
+                            maxLength={5000}
+                        />
+                    </section>
 
-                {/* Step 02: Profile */}
-                <section className='step-card'>
-                    <div className='step-card__head'>
-                        <div className='step-card__title-row'>
-                            <span className='step-card__num'>02</span>
-                            <h2>Your profile</h2>
+                    {/* Step 02: Profile */}
+                    <section className='step-card'>
+                        <div className='step-card__head'>
+                            <div className='step-card__title-row'>
+                                <span className='step-card__num'>02</span>
+                                <h2>Your profile</h2>
+                            </div>
+                            <span className='step-card__meta'>PDF or short bio</span>
                         </div>
-                        <span className='step-card__meta'>PDF or short bio</span>
-                    </div>
 
-                    <div className='profile-grid'>
-                        <div className='profile-col'>
-                            <label className='field-label'>
-                                Resume PDF
-                                <span className='pill-tag'>Best accuracy</span>
-                            </label>
-
-                            {selectedFile ? (
-                                <div className='file-chip'>
-                                    <p className='file-chip__name'>{selectedFile.name}</p>
-                                    <p className='file-chip__meta'>{(selectedFile.size / 1024).toFixed(1)} KB &bull; Ready to parse</p>
-                                    <button
-                                        type='button'
-                                        onClick={handleRemoveFile}
-                                        className='file-chip__remove'
-                                    >
-                                        Remove file
-                                    </button>
-                                </div>
-                            ) : (
-                                <label
-                                    className={`dropzone ${isDragging ? 'dropzone--dragging' : ''}`}
-                                    htmlFor='resume'
-                                    onDragEnter={handleDragOver}
-                                    onDragOver={handleDragOver}
-                                    onDragLeave={handleDragLeave}
-                                    onDrop={handleDrop}
-                                >
-                                    <span className='dropzone__icon'>
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>
-                                    </span>
-                                    <p className='dropzone__title'>
-                                        {isDragging ? 'Drop PDF here' : 'Upload PDF resume'}
-                                    </p>
-                                    <p className='dropzone__subtitle'>Drag &amp; drop or browse (max 5 MB)</p>
-                                    <input
-                                        ref={resumeInputRef}
-                                        onChange={handleFileChange}
-                                        hidden
-                                        type='file'
-                                        id='resume'
-                                        name='resume'
-                                        accept='application/pdf,.pdf'
-                                    />
+                        <div className='profile-stack'>
+                            <div className='profile-col'>
+                                <label className='field-label'>
+                                    Resume PDF
+                                    <span className='pill-tag'>Best accuracy</span>
                                 </label>
-                            )}
-                        </div>
 
-                        <div className='profile-col'>
-                            <label className='field-label' htmlFor='selfDescription'>
-                                Quick bio / skills
-                            </label>
-                            <textarea
-                                value={selfDescription}
-                                onChange={(e) => {
-                                    setSelfDescription(e.target.value)
-                                    if (validationError) setValidationError("")
-                                }}
-                                id='selfDescription'
-                                name='selfDescription'
-                                className='step-card__textarea step-card__textarea--compact'
-                                maxLength={5000}
-                                placeholder="Summarize your tech stack, years of experience, and recent projects if you don't have a PDF handy…"
-                            />
+                                {selectedFile ? (
+                                    <div className='file-chip'>
+                                        <p className='file-chip__name'>{selectedFile.name}</p>
+                                        <p className='file-chip__meta'>{(selectedFile.size / 1024).toFixed(1)} KB &bull; Ready to parse</p>
+                                        <button
+                                            type='button'
+                                            onClick={handleRemoveFile}
+                                            className='file-chip__remove'
+                                        >
+                                            Remove file
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <label
+                                        className={`dropzone ${isDragging ? 'dropzone--dragging' : ''}`}
+                                        htmlFor='resume'
+                                        onDragEnter={handleDragOver}
+                                        onDragOver={handleDragOver}
+                                        onDragLeave={handleDragLeave}
+                                        onDrop={handleDrop}
+                                    >
+                                        <span className='dropzone__icon'>
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>
+                                        </span>
+                                        <p className='dropzone__title'>
+                                            {isDragging ? 'Drop PDF here' : 'Upload PDF resume'}
+                                        </p>
+                                        <p className='dropzone__subtitle'>Drag &amp; drop or browse (max 5 MB)</p>
+                                        <input
+                                            ref={resumeInputRef}
+                                            onChange={handleFileChange}
+                                            hidden
+                                            type='file'
+                                            id='resume'
+                                            name='resume'
+                                            accept='application/pdf,.pdf'
+                                        />
+                                    </label>
+                                )}
+                            </div>
+
+                            <div className='profile-col profile-col--grow'>
+                                <label className='field-label' htmlFor='selfDescription'>
+                                    Quick bio / skills
+                                </label>
+                                <textarea
+                                    value={selfDescription}
+                                    onChange={(e) => {
+                                        setSelfDescription(e.target.value)
+                                        if (validationError) setValidationError("")
+                                    }}
+                                    id='selfDescription'
+                                    name='selfDescription'
+                                    className='step-card__textarea step-card__textarea--compact'
+                                    maxLength={5000}
+                                    placeholder="Summarize your tech stack, years of experience, and recent projects if you don't have a PDF handy…"
+                                />
+                            </div>
                         </div>
-                    </div>
-                </section>
+                    </section>
+                </div>
 
                 {/* Action Bar */}
                 <div className='action-bar'>

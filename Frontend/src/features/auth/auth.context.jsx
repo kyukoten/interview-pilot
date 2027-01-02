@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { getMe } from "./services/auth.api"
+import { clearStoredToken } from "../../lib/api"
 import { AuthContext } from "./authContext"
 
 export const AuthProvider = ({ children }) => {
@@ -14,6 +15,7 @@ export const AuthProvider = ({ children }) => {
                     setUser(data.user)
                 }
             } catch {
+                clearStoredToken()
                 setUser(null)
             } finally {
                 setLoading(false)

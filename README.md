@@ -1,5 +1,6 @@
 # InterviewPilot
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-interview--pilot--ashen.vercel.app-0F766E?style=flat&logo=vercel)](https://interview-pilot-ashen.vercel.app)
 [![CI](https://github.com/kyukoten/interview-pilot/actions/workflows/ci.yml/badge.svg)](https://github.com/kyukoten/interview-pilot/actions/workflows/ci.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933)
 ![React](https://img.shields.io/badge/React-19-61DAFB)

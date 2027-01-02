@@ -1,8 +1,17 @@
 const jwt = require("jsonwebtoken")
 const tokenBlacklistModel = require("../models/blacklist.model")
 
+function extractToken(req) {
+    const authHeader = req.headers?.authorization
+    if (typeof authHeader === "string" && authHeader.startsWith("Bearer ")) {
+        const bearer = authHeader.slice(7).trim()
+        if (bearer) return bearer
+    }
+    return req.cookies?.token || null
+}
+
 async function authUser(req, res, next) {
-    const token = req.cookies?.token
+    const token = extractToken(req)
 
     if (!token) {
         return res.status(401).json({
@@ -31,4 +40,4 @@ async function authUser(req, res, next) {
     next()
 }
 
-module.exports = { authUser }
+module.exports = { authUser, extractToken }
