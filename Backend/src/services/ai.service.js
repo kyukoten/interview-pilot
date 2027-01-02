@@ -614,5 +614,6 @@ module.exports = {
     generateResumePdf,
     evaluateCandidateAnswer,
     sanitizeResumeHtml,
-    renderLatexStyleResumeHtml
+    renderLatexStyleResumeHtml,
+    resumeDataSchema
 }

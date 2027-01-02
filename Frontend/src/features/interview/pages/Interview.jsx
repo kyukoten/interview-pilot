@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import '../style/interview.scss'
 import { useInterview } from '../hooks/useInterview.js'
 import { evaluateAnswer } from '../services/interview.api.js'
+import ResumeEditorTab from '../components/ResumeEditorTab.jsx'
 import { useNavigate, useParams } from 'react-router'
 import ThemeToggle from '../../../components/ThemeToggle.jsx'
 
@@ -534,6 +535,7 @@ const Interview = () => {
         { id: 'behavioral', label: 'Behavioral', count: behavioralQuestions.length },
         { id: 'ats', label: 'ATS Matrix', count: (atsData.matchedKeywords?.length || 0) + (atsData.missingKeywords?.length || 0) },
         { id: 'roadmap', label: 'Study Roadmap', count: `${preparationPlan.length}d` },
+        { id: 'resume', label: 'Resume Editor', count: 'LaTeX' },
     ]
 
     return (
@@ -612,8 +614,8 @@ const Interview = () => {
                 </div>
             )}
 
-            {/* ── 2-Column Content & Sticky Summary Rail ── */}
-            <div className='report-body'>
+            {/* ── 2-Column Content & Sticky Summary Rail (full width on Resume Editor) ── */}
+            <div className={`report-body ${activeNav === 'resume' ? 'report-body--wide' : ''}`}>
                 <main className='report-main'>
                     {activeNav === 'technical' && (
                         <>
@@ -778,9 +780,17 @@ const Interview = () => {
                             </div>
                         </>
                     )}
+
+                    {activeNav === 'resume' && (
+                        <ResumeEditorTab
+                            interviewId={interviewId}
+                            onDownloadPdf={getResumePdf}
+                            downloadingPdf={downloadingPdf}
+                        />
+                    )}
                 </main>
 
-                <aside className='summary-rail'>
+                {activeNav !== 'resume' && <aside className='summary-rail'>
                     <div className='match-score'>
                         <p className='match-score__label'>Overall match</p>
                         <div
@@ -862,7 +872,7 @@ const Interview = () => {
                             ))}
                         </div>
                     </div>
-                </aside>
+                </aside>}
             </div>
         </div>
     )

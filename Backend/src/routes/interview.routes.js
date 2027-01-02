@@ -35,6 +35,27 @@ interviewRouter.get("/", authMiddleware.authUser, interviewController.getAllInte
 interviewRouter.delete("/:interviewId", authMiddleware.authUser, interviewController.deleteInterviewReportController)
 
 /**
+ * @route GET /api/interview/resume/:interviewReportId
+ * @description Fetch cached structured resume draft data for editing.
+ * @access Private
+ */
+interviewRouter.get("/resume/:interviewReportId", authMiddleware.authUser, interviewController.getResumeDraftController)
+
+/**
+ * @route POST /api/interview/resume/generate/:interviewReportId
+ * @description Generate or regenerate structured resume draft data via AI.
+ * @access Private
+ */
+interviewRouter.post("/resume/generate/:interviewReportId", authMiddleware.authUser, aiLimiter, interviewController.generateResumeDraftController)
+
+/**
+ * @route PUT /api/interview/resume/:interviewReportId
+ * @description Save edited structured resume draft data on the report.
+ * @access Private
+ */
+interviewRouter.put("/resume/:interviewReportId", authMiddleware.authUser, interviewController.updateResumeDraftController)
+
+/**
  * @route POST /api/interview/resume/pdf/:interviewReportId
  * @description Generate tailored resume PDF from interview report.
  * @access Private

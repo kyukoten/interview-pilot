@@ -43,6 +43,32 @@ export const deleteInterviewReport = async (interviewId) => {
 }
 
 /**
+ * @description Service to fetch cached structured resume draft data.
+ */
+export const getResumeDraft = async (interviewReportId) => {
+    const response = await api.get(`/api/interview/resume/${interviewReportId}`)
+    return response.data
+}
+
+/**
+ * @description Service to generate or regenerate structured resume draft via AI.
+ */
+export const generateResumeDraft = async (interviewReportId) => {
+    const response = await api.post(`/api/interview/resume/generate/${interviewReportId}`)
+    return response.data
+}
+
+/**
+ * @description Service to save user-edited structured resume draft data.
+ */
+export const updateResumeDraft = async ({ interviewReportId, resumeData }) => {
+    const response = await api.put(`/api/interview/resume/${interviewReportId}`, {
+        resumeData
+    })
+    return response.data
+}
+
+/**
  * @description Service to generate resume pdf based on user self description, resume content and job description.
  */
 export const generateResumePdf = async ({ interviewReportId, refresh = false }) => {

@@ -1,6 +1,12 @@
 const mongoose = require("mongoose")
 const pdfParse = require("pdf-parse")
-const { generateInterviewReport, generateResumePdf, evaluateCandidateAnswer } = require("../services/ai.service")
+const {
+    generateInterviewReport,
+    generateResumeData,
+    generateResumePdf,
+    evaluateCandidateAnswer,
+    resumeDataSchema
+} = require("../services/ai.service")
 const interviewReportModel = require("../models/interviewReport.model")
 
 const MAX_JD_LENGTH = 5000
@@ -304,11 +310,121 @@ async function evaluateAnswerController(req, res) {
     }
 }
 
+/**
+ * @description Controller to fetch cached structured resume data for the editable preview tab.
+ */
+async function getResumeDraftController(req, res) {
+    try {
+        const { interviewReportId } = req.params
+
+        if (!mongoose.Types.ObjectId.isValid(interviewReportId)) {
+            return res.status(400).json({ message: "Invalid interview report ID." })
+        }
+
+        const interviewReport = await interviewReportModel
+            .findOne({ _id: interviewReportId, user: req.user.id })
+            .select("cachedResumeData cachedResumeUpdatedAt")
+
+        if (!interviewReport) {
+            return res.status(404).json({ message: "Interview report not found." })
+        }
+
+        res.status(200).json({
+            resumeData: interviewReport.cachedResumeData || null,
+            cachedResumeUpdatedAt: interviewReport.cachedResumeUpdatedAt || null
+        })
+    } catch (err) {
+        console.error("Error fetching resume draft:", err)
+        res.status(500).json({ message: err.message || "Failed to fetch resume draft." })
+    }
+}
+
+/**
+ * @description Controller to generate (or regenerate) structured resume draft data via AI.
+ */
+async function generateResumeDraftController(req, res) {
+    try {
+        const { interviewReportId } = req.params
+
+        if (!mongoose.Types.ObjectId.isValid(interviewReportId)) {
+            return res.status(400).json({ message: "Invalid interview report ID." })
+        }
+
+        const interviewReport = await interviewReportModel.findOne({ _id: interviewReportId, user: req.user.id })
+
+        if (!interviewReport) {
+            return res.status(404).json({ message: "Interview report not found." })
+        }
+
+        const resumeData = await generateResumeData({
+            resume: interviewReport.resume,
+            jobDescription: interviewReport.jobDescription,
+            selfDescription: interviewReport.selfDescription
+        })
+
+        interviewReport.cachedResumeData = resumeData
+        interviewReport.cachedResumeUpdatedAt = new Date()
+        await interviewReport.save()
+
+        res.status(200).json({
+            message: "Resume draft generated successfully.",
+            resumeData,
+            cachedResumeUpdatedAt: interviewReport.cachedResumeUpdatedAt
+        })
+    } catch (err) {
+        console.error("Error generating resume draft:", err)
+        res.status(500).json({ message: err.message || "Failed to generate resume draft." })
+    }
+}
+
+/**
+ * @description Controller to save user-edited structured resume draft data on the report.
+ */
+async function updateResumeDraftController(req, res) {
+    try {
+        const { interviewReportId } = req.params
+
+        if (!mongoose.Types.ObjectId.isValid(interviewReportId)) {
+            return res.status(400).json({ message: "Invalid interview report ID." })
+        }
+
+        const parsed = resumeDataSchema.safeParse(req.body?.resumeData)
+        if (!parsed.success) {
+            return res.status(400).json({
+                message: "Invalid resume data format.",
+                details: parsed.error.issues.slice(0, 5).map(i => `${i.path.join(".")}: ${i.message}`)
+            })
+        }
+
+        const interviewReport = await interviewReportModel.findOne({ _id: interviewReportId, user: req.user.id })
+
+        if (!interviewReport) {
+            return res.status(404).json({ message: "Interview report not found." })
+        }
+
+        interviewReport.cachedResumeData = parsed.data
+        interviewReport.cachedResumeUpdatedAt = new Date()
+        await interviewReport.save()
+
+        res.status(200).json({
+            message: "Resume draft saved.",
+            resumeData: parsed.data,
+            cachedResumeUpdatedAt: interviewReport.cachedResumeUpdatedAt
+        })
+    } catch (err) {
+        console.error("Error saving resume draft:", err)
+        res.status(500).json({ message: err.message || "Failed to save resume draft." })
+    }
+}
+
 module.exports = {
     generateInterViewReportController,
     getInterviewReportByIdController,
     getAllInterviewReportsController,
     deleteInterviewReportController,
     generateResumePdfController,
+    getResumeDraftController,
+    generateResumeDraftController,
+    updateResumeDraftController,
     evaluateAnswerController
 }

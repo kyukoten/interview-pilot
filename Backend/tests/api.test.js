@@ -86,9 +86,12 @@ Module._load = function (request, parent, isMain) {
                 reports.push(r)
                 return r
             },
-            findOne: async (query) => {
+            findOne: (query) => {
                 const found = reports.find(r => r._id === query._id && r.user === query.user)
-                return found ? attachSave(found) : null
+                const value = found ? attachSave(found) : null
+                const promise = Promise.resolve(value)
+                promise.select = () => Promise.resolve(value)
+                return promise
             },
             findOneAndDelete: async (query) => {
                 const idx = reports.findIndex(r => r._id === query._id && r.user === query.user)
@@ -118,11 +121,41 @@ Module._load = function (request, parent, isMain) {
                 skillGaps: [ { skill: "Redis", severity: "medium" } ],
                 preparationPlan: [ { day: 1, focus: "Node internals", tasks: [ "Study event loop" ] } ]
             }),
+            generateResumeData: async () => ({
+                name: "Alice Dev",
+                email: "alice@example.com",
+                phone: "",
+                portfolio: "",
+                github: "",
+                linkedin: "",
+                education: [],
+                skillsSummary: [ { category: "Languages", items: "JavaScript, TypeScript" } ],
+                experience: [],
+                projects: [],
+                publications: [],
+                honorsAndAwards: [],
+                volunteerExperience: []
+            }),
             generateResumePdf: async ({ cachedData }) => {
                 if (!cachedData) resumeAiCalls += 1
                 const resumeData = cachedData || { name: "Alice Dev", email: "alice@example.com" }
                 return { pdfBuffer: Buffer.from("%PDF-1.4 test"), resumeData }
             },
+            resumeDataSchema: require(path.join(__dirname, "../node_modules/zod")).z.object({
+                name: require(path.join(__dirname, "../node_modules/zod")).z.string(),
+                email: require(path.join(__dirname, "../node_modules/zod")).z.string().optional().default(""),
+                phone: require(path.join(__dirname, "../node_modules/zod")).z.string().optional().default(""),
+                portfolio: require(path.join(__dirname, "../node_modules/zod")).z.string().optional().default(""),
+                github: require(path.join(__dirname, "../node_modules/zod")).z.string().optional().default(""),
+                linkedin: require(path.join(__dirname, "../node_modules/zod")).z.string().optional().default(""),
+                education: require(path.join(__dirname, "../node_modules/zod")).z.array(require(path.join(__dirname, "../node_modules/zod")).z.any()).default([]),
+                skillsSummary: require(path.join(__dirname, "../node_modules/zod")).z.array(require(path.join(__dirname, "../node_modules/zod")).z.any()).default([]),
+                experience: require(path.join(__dirname, "../node_modules/zod")).z.array(require(path.join(__dirname, "../node_modules/zod")).z.any()).default([]),
+                projects: require(path.join(__dirname, "../node_modules/zod")).z.array(require(path.join(__dirname, "../node_modules/zod")).z.any()).default([]),
+                publications: require(path.join(__dirname, "../node_modules/zod")).z.array(require(path.join(__dirname, "../node_modules/zod")).z.any()).default([]),
+                honorsAndAwards: require(path.join(__dirname, "../node_modules/zod")).z.array(require(path.join(__dirname, "../node_modules/zod")).z.string()).default([]),
+                volunteerExperience: require(path.join(__dirname, "../node_modules/zod")).z.array(require(path.join(__dirname, "../node_modules/zod")).z.any()).default([])
+            }),
             evaluateCandidateAnswer: async () => ({
                 score: 88,
                 feedback: "Strong answer with clear metrics.",
@@ -271,6 +304,32 @@ describe("InterviewPilot API integration tests", () => {
         assert.equal(refreshed.status, 200)
         assert.equal(refreshed.headers["x-resume-cache"], "MISS")
         assert.equal(resumeAiCalls, 2)
+    })
+
+    test("resume draft GET / PUT / generate supports editing and persists cache", async () => {
+        const fetched = await httpReq(server, "GET", `/api/interview/resume/${reportIdA}`, { cookie: cookieA })
+        assert.equal(fetched.status, 200)
+        assert.equal(fetched.json.resumeData.name, "Alice Dev")
+
+        const badPut = await httpReq(server, "PUT", `/api/interview/resume/${reportIdA}`, {
+            cookie: cookieA,
+            body: { resumeData: { name: 123 } }
+        })
+        assert.equal(badPut.status, 400)
+
+        const saved = await httpReq(server, "PUT", `/api/interview/resume/${reportIdA}`, {
+            cookie: cookieA,
+            body: { resumeData: { name: "Alice Updated", email: "alice@example.com", skillsSummary: [ { category: "Stack", items: "React, Node" } ] } }
+        })
+        assert.equal(saved.status, 200)
+        assert.equal(saved.json.resumeData.name, "Alice Updated")
+
+        const idorGet = await httpReq(server, "GET", `/api/interview/resume/${reportIdA}`, { cookie: cookieB })
+        assert.equal(idorGet.status, 404)
+
+        const afterPdf = await httpReq(server, "POST", `/api/interview/resume/pdf/${reportIdA}`, { cookie: cookieA })
+        assert.equal(afterPdf.status, 200)
+        assert.equal(afterPdf.headers["x-resume-cache"], "HIT")
     })
 
     test("delete report enforces ownership and invalid ID check", async () => {
