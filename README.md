@@ -27,7 +27,7 @@ Full-stack AI interview preparation and ATS resume analytics platform built with
 
 ![InterviewPilot Dark Auth](docs/screenshots/login-dark.png)
 
-![Sample Tailored Resume PDF](docs/screenshots/sample-resume-latex.png)
+![Sample Tailored Resume PDF](docs/screenshots/sample-resume-full.png)
 
 </details>
 
